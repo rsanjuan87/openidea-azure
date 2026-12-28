@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <nav id="tabs" role="tablist"></nav>
+  <div id="filters"></div>
+  <input type="search" id="search">
+  <div id="toolbar"></div>
+  <button type="button" id="refresh" class="icon"></button>
+</header>
+<div id="busy" hidden></div>
+<div id="problem" role="status"></div>
+<main>
+  <section id="list"></section>
+  <div id="splitter" role="separator" aria-orientation="vertical" tabindex="0"></div>
+  <section id="detail"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

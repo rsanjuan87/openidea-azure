@@ -5,8 +5,9 @@ use crate::az::{AzError, PullRequest};
 use crate::model::{Action, Detail, Item, Mark, Row};
 use crate::panel::Panel;
 use crate::scope::Scope;
-use crate::{TITLE, actions, i18n};
-use openidea_plugin::{Invocation, NotificationLevel, PickItem, host};
+use crate::util::{array, ask, confirm, link};
+use crate::{actions, i18n};
+use openidea_plugin::{Invocation, PickItem, host};
 use serde_json::{Value, json};
 
 fn state(pr: &PullRequest) -> Mark {
@@ -53,6 +54,7 @@ pub fn list(panel: &mut Panel, filter: &str, ctx: &Invocation) -> Result<Vec<Ite
             let mut item = Item::new(pr.id.to_string(), format!("#{} {}", pr.id, pr.title), state(pr));
             item.subtitle = format!("{} → {} · {}", pr.source, pr.target, pr.author);
             item.marks = marks(pr);
+            item.checkout = i18n::t("do-checkout").to_owned();
             item
         })
         .collect())
@@ -63,10 +65,6 @@ fn route<'a>(scope: &'a Scope, pr: &'a PullRequest, id: &'a str) -> [(&'a str, &
     let repo = scope.repo.as_ref().map_or("", |r| r.repository.as_str());
     let repository = if pr.repository_id.is_empty() { repo } else { &pr.repository_id };
     [("project", &scope.name), ("repositoryId", repository), ("pullRequestId", id)]
-}
-
-fn array(value: &Value) -> &[Value] {
-    value.as_array().map_or(&[], Vec::as_slice)
 }
 
 pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detail>, AzError> {
@@ -186,14 +184,6 @@ fn actions_of(pr: &PullRequest) -> Vec<Action> {
     ids.into_iter().map(|id| Action::new(id, i18n::t(&format!("do-{id}")))).collect()
 }
 
-fn ask(key: &str, value: Option<&str>) -> Option<String> {
-    host::input(i18n::t(key), value).ok().flatten().map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
-}
-
-fn confirm(key: &str, about: &str) -> bool {
-    host::confirm(i18n::t(key), about).unwrap_or(false)
-}
-
 /// Yes or no, or `None` when dismissed.
 fn choose(key: &str) -> Option<bool> {
     let choices = [PickItem::new("yes", i18n::t("yes")), PickItem::new("no", i18n::t("no"))];
@@ -233,12 +223,9 @@ pub fn act(panel: &mut Panel, scope: &Scope, request: &Request, ctx: &Invocation
     match request.action {
         "checkout" => actions::checkout(&pr, ctx),
         "show-changes" => actions::show_changes(&pr, repo.as_ref(), ctx),
-        "browser" => {
-            if let Err(error) = host::open_url(&pr.web_url) {
-                host::notify(NotificationLevel::Error, TITLE, &error.to_string());
-            }
+        action @ ("browser" | "copy-link") => {
+            link(action, &pr.web_url);
         }
-        "copy-link" => crate::fix::copy_text(&pr.web_url),
         vote @ ("approve" | "suggest" | "wait" | "reject" | "reset") => {
             if actions::vote(&pr, vote, repo.as_ref(), ctx) {
                 return Ok(After::List);

@@ -69,19 +69,11 @@ fn repository_root(repo: Option<&AzureRepo>, project: &Project) -> Result<String
 /// Switches to the pull request's branch with git itself: `az repos pr checkout`
 /// reports success even when git fails, and then pulls into the current branch.
 pub fn checkout(pr: &PullRequest, ctx: &Invocation) {
-    let Some(project) = ctx.project() else { return };
-    match switch_to(&pr.source, &project) {
-        Ok(()) => host::notify(
-            NotificationLevel::Info,
-            TITLE,
-            &format!("{} {}", i18n::t("checked-out"), pr.source),
-        ),
-        Err(error) => warn(&error),
-    }
+    checkout_branch(&pr.source, ctx);
 }
 
 /// Stops at the first git command that fails; nothing is forced.
-fn switch_to(branch: &str, project: &Project) -> Result<(), String> {
+pub fn switch_to(branch: &str, project: &Project) -> Result<(), String> {
     if branch.starts_with('-') {
         return Err(format!("{} {branch}", i18n::t("bad-branch")));
     }
@@ -103,6 +95,60 @@ fn switch_to(branch: &str, project: &Project) -> Result<(), String> {
         az::git(project, &["switch", "-c", branch, "--track", &tracking])?;
     }
     Ok(())
+}
+
+/// Checks out a remote branch and says how it went.
+pub fn checkout_branch(branch: &str, ctx: &Invocation) {
+    let Some(project) = ctx.project() else { return };
+    report_checkout(switch_to(branch, &project), branch);
+}
+
+/// Checks out a commit or a tag, detached: asked first, since new commits there
+/// belong to no branch.
+pub fn checkout_detached(what: &str, tag: bool, ctx: &Invocation) {
+    let Some(project) = ctx.project() else { return };
+    if what.starts_with('-') {
+        return warn(&format!("{} {what}", i18n::t("bad-branch")));
+    }
+    if !host::confirm(i18n::t("confirm-detached"), what).unwrap_or(false) {
+        return;
+    }
+    let done = azure_remote(&project).and_then(|remote| {
+        if tag {
+            az::git(&project, &["fetch", &remote, &format!("refs/tags/{what}")])?;
+            az::git(&project, &["switch", "--detach", "FETCH_HEAD^{commit}"])?;
+        } else {
+            // A commit may only be known to the server so far.
+            if az::git(&project, &["cat-file", "-e", &format!("{what}^{{commit}}")]).is_err() {
+                az::git(&project, &["fetch", &remote])?;
+            }
+            az::git(&project, &["switch", "--detach", what])?;
+        }
+        Ok(())
+    });
+    report_checkout(done, what);
+}
+
+/// Switches to a new local branch, or to it when it exists.
+pub fn checkout_new(branch: &str, ctx: &Invocation) {
+    let Some(project) = ctx.project() else { return };
+    if branch.starts_with('-') {
+        return warn(&format!("{} {branch}", i18n::t("bad-branch")));
+    }
+    let local = format!("refs/heads/{branch}");
+    let done = if az::git(&project, &["rev-parse", "--verify", "--quiet", &local]).is_ok() {
+        az::git(&project, &["switch", branch])
+    } else {
+        az::git(&project, &["switch", "-c", branch])
+    };
+    report_checkout(done.map(drop), branch);
+}
+
+fn report_checkout(done: Result<(), String>, what: &str) {
+    match done {
+        Ok(()) => host::notify(NotificationLevel::Info, TITLE, &format!("{} {what}", i18n::t("checked-out"))),
+        Err(error) => warn(&error),
+    }
 }
 
 /// Asks for the fields of a new pull request and creates it; true when it did.

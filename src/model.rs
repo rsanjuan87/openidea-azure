@@ -25,6 +25,8 @@ pub struct Item {
     pub marks: Vec<Mark>,
     /// The board column the item belongs to.
     pub column: String,
+    /// The label of the row's checkout button; empty for none.
+    pub checkout: String,
 }
 
 impl Item {

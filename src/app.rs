@@ -4,7 +4,7 @@ use crate::fix::{self, Fix};
 use crate::model::{Detail, Item};
 use crate::panel::Panel;
 use crate::scope::Scope;
-use crate::{az, i18n, prs};
+use crate::{az, boards, code, i18n, pipelines, prs};
 use openidea_plugin::{Invocation, NotificationLevel, host};
 use serde::Deserialize;
 use serde_json::json;
@@ -56,6 +56,8 @@ pub struct App {
     selected: Option<String>,
     detail: Option<Detail>,
     message: Option<String>,
+    /// The columns when the list is a board.
+    board: Option<Vec<String>>,
     fixes: Vec<Fix>,
 }
 
@@ -93,7 +95,7 @@ impl App {
                     return fix.run();
                 }
                 match self.act(&message, panel, ctx) {
-                    After::Stay => return,
+                    After::Stay => {}
                     After::Detail => self.load_detail(panel, ctx),
                     After::List => self.load(panel, ctx),
                 }
@@ -119,6 +121,7 @@ impl App {
     fn load(&mut self, panel: &mut Panel, ctx: &Invocation) {
         self.message = None;
         self.fixes.clear();
+        self.board = None;
         let tab = self.tab();
         let items = if tab == "prs" {
             prs::list(panel, self.filter(), ctx)
@@ -134,6 +137,7 @@ impl App {
                 if items.is_empty() {
                     self.message = Some(i18n::t("nothing").to_owned());
                 }
+                self.board = (tab == "boards" && self.filter() == "board").then(|| boards::columns(&items));
                 self.items = items;
             }
             Err(problem) => return self.fail(problem),
@@ -147,20 +151,36 @@ impl App {
         }
     }
 
-    fn list_of(&self, _scope: &Scope) -> Result<Vec<Item>, Problem> {
-        Ok(Vec::new())
+    fn list_of(&self, scope: &Scope) -> Result<Vec<Item>, Problem> {
+        match self.tab() {
+            "pipelines" => pipelines::list(scope, self.filter()),
+            "boards" => boards::list(scope, self.filter()),
+            _ => code::list(scope, self.filter()),
+        }
     }
 
     fn load_detail(&mut self, panel: &mut Panel, ctx: &Invocation) {
         self.detail = None;
         let Some(id) = self.selected.clone() else { return };
-        let detail = match Scope::of(ctx) {
-            Some(scope) if self.tab() == "prs" => prs::detail(panel, &scope, &id),
-            _ => return,
+        let Some(scope) = Scope::of(ctx) else { return };
+        let filter = self.filter().to_owned();
+        let detail = match self.tab() {
+            "prs" => prs::detail(panel, &scope, &id),
+            "pipelines" => pipelines::detail(&scope, &filter, &id).map(Some),
+            "boards" => boards::detail(&scope, &id).map(Some),
+            _ => code::detail(&scope, &filter, &id).map(Some),
         };
         match detail {
             Ok(detail) => self.detail = detail,
             Err(error) => az::report(&error),
+        }
+    }
+
+    /// Adds a section to the open detail, replacing an earlier one of its title.
+    pub fn section(&mut self, title: &str, text: String) {
+        if let Some(detail) = &mut self.detail {
+            detail.sections.retain(|s| s.title != title);
+            detail.text(title, text);
         }
     }
 
@@ -170,9 +190,16 @@ impl App {
             return After::Stay;
         };
         let request = Request { action: &message.action, id: &message.id, value: &message.value };
+        let filter = self.filter().to_owned();
         let done = match self.tab() {
             "prs" => prs::act(panel, &scope, &request, ctx),
-            _ => Ok(After::Stay),
+            "pipelines" if request.action == "log" => pipelines::log(&scope, request.id, request.value).map(|text| {
+                self.section(i18n::t("sec-log"), text);
+                After::Stay
+            }),
+            "pipelines" => pipelines::act(&scope, &filter, &request, ctx),
+            "boards" => boards::act(&scope, &request, ctx),
+            _ => code::act(&scope, &filter, &request, ctx),
         };
         done.unwrap_or_else(|error| {
             az::report(&error);
@@ -184,6 +211,7 @@ impl App {
         let active = self.filter();
         let toolbar = match self.tab() {
             "prs" => vec![json!({ "id": "create", "label": i18n::t("create") })],
+            "boards" => vec![json!({ "id": "create", "label": i18n::t("new-work-item") })],
             _ => Vec::new(),
         };
         let state = json!({
@@ -199,6 +227,7 @@ impl App {
                 "id": fix.id(), "line": fix.line(), "copy": i18n::t("copy"), "run": i18n::t("run"),
             })).collect::<Vec<_>>(),
             "items": self.items,
+            "board": self.board,
             "selected": self.selected,
             "detail": self.detail,
             "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh") },

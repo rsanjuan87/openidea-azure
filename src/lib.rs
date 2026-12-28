@@ -1,7 +1,11 @@
 pub mod actions;
 pub mod app;
+pub mod boards;
+pub mod code;
+pub mod pipelines;
 pub mod az;
 pub mod scope;
+pub mod util;
 pub mod prs;
 pub mod model;
 pub mod clone;

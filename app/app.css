@@ -1,0 +1,79 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; color: var(--openidea-fg);
+  font: var(--openidea-font-size) var(--openidea-font-ui); }
+button, input { font: inherit; color: inherit; }
+button { min-height: var(--openidea-h-control); padding: 0 8px; cursor: pointer; background: none;
+  border: 1px solid transparent; border-radius: var(--openidea-radius-control); }
+button:hover { background: var(--openidea-bg-hover); }
+button:focus-visible, input:focus, .row:focus-visible, #splitter:focus-visible {
+  outline: 2px solid var(--openidea-focus-ring); outline-offset: -2px; }
+button.icon { display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; flex: none; }
+svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4;
+  stroke-linecap: round; stroke-linejoin: round; }
+[hidden] { display: none !important; }
+
+header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 4px 8px;
+  padding-right: var(--openidea-corner-inset-width, 8px); }
+nav, #filters, #toolbar { display: flex; gap: 2px; }
+nav button[aria-selected="true"], #filters button[aria-pressed="true"] { background: var(--openidea-bg-selected); }
+#filters button { color: var(--openidea-fg-muted); }
+#filters button[aria-pressed="true"] { color: var(--openidea-fg); }
+#search { flex: 1; min-width: 120px; height: var(--openidea-h-field); padding: 0 8px;
+  background: var(--openidea-bg-input); border: 1px solid var(--openidea-border);
+  border-radius: var(--openidea-radius-control); }
+#busy { height: 2px; background: var(--openidea-accent); animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.2; } to { opacity: 1; } }
+
+#problem:not(:empty) { padding: 8px 12px; color: var(--openidea-fg-muted); white-space: pre-wrap; }
+.command { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.command code { flex: 1; overflow-x: auto; white-space: nowrap; user-select: all;
+  font-family: var(--openidea-font-mono); color: var(--openidea-fg); }
+.command button, .actions button { border-color: var(--openidea-border); }
+
+main { flex: 1; display: flex; min-height: 0; border-top: 1px solid var(--openidea-border); }
+#list { width: var(--list-width, 38%); min-width: 160px; overflow: auto; padding: 4px; flex: none; }
+#splitter { width: 4px; flex: none; cursor: col-resize; border-left: 1px solid var(--openidea-border); }
+#detail { flex: 1; min-width: 0; overflow: auto; padding: 8px 12px; }
+
+.row { display: flex; gap: 8px; align-items: flex-start; padding: 4px 6px; cursor: pointer;
+  border-radius: var(--openidea-radius-control); }
+.row:hover { background: var(--openidea-bg-hover); }
+.row[aria-selected="true"] { background: var(--openidea-bg-selected); }
+.row .text { flex: 1; min-width: 0; }
+.row .title, .row .subtitle { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row .subtitle, .subtitle { color: var(--openidea-fg-muted); }
+.row > svg, .marks span { margin-top: 2px; }
+.marks { display: flex; gap: 4px; flex: none; }
+
+.board { display: flex; gap: 8px; align-items: flex-start; min-height: 100%; }
+.column { flex: 1; min-width: 160px; }
+.column h3 { margin: 4px 6px; }
+.column.over { background: var(--openidea-bg-hover); }
+.column .row { border: 1px solid var(--openidea-border); margin-bottom: 4px; }
+
+h2 { margin: 0 0 4px; font-size: inherit; color: var(--openidea-fg-strong); user-select: text; }
+h3 { margin: 16px 0 4px; font-size: inherit; color: var(--openidea-fg-muted); }
+.labels { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
+.labels span { display: inline-flex; gap: 4px; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.actions button.primary { background: var(--openidea-bg-button-primary); border-color: transparent;
+  color: var(--openidea-fg-button-primary); }
+.actions button.primary:hover { background: var(--openidea-bg-button-primary-hover); }
+.line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding: 2px 0; }
+.line > span { flex: 1; min-width: 120px; white-space: pre-wrap; user-select: text; }
+pre { margin: 0; white-space: pre-wrap; user-select: text; font-family: var(--openidea-font-mono); }
+
+.ok, .pr-open { color: var(--openidea-success); }
+.fail, .conflict, .pr-abandoned { color: var(--openidea-change-deleted); }
+.pending, .running { color: var(--openidea-warning); }
+.pr-completed, .auto, .comment, .work-item, .branch, .tag, .commit, .pipeline { color: var(--openidea-info); }
+.pr-draft, .none, .canceled { color: var(--openidea-fg-muted); }
+
+@media (max-width: 560px) {
+  main { flex-direction: column; }
+  #list { width: auto; height: 45%; }
+  #splitter { display: none; }
+  #detail { border-top: 1px solid var(--openidea-border); }
+}
+@media (prefers-reduced-motion: reduce) { #busy { animation: none; } }

@@ -45,6 +45,7 @@ fn lists_pull_requests_with_state_icons() {
     assert_eq!(all(&item["marks"], "icon"), ["conflict", "ok"]);
     assert_eq!(item["subtitle"], "feature/x → main · Ana");
     assert!(page["detail"].is_null());
+    assert!(!item["checkout"].as_str().unwrap().is_empty(), "the row offers checkout");
 }
 
 #[test]
