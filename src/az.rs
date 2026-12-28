@@ -1,7 +1,7 @@
 //! Runs the Azure CLI and reads what it answers.
 
 use crate::i18n;
-use openidea_plugin::{Error, Project, host};
+use openidea_plugin::{Error, NotificationAction, NotificationLevel, Project, host};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -52,6 +52,28 @@ fn host_error(error: Error) -> AzError {
     } else {
         AzError::Failed(message)
     }
+}
+
+pub const INSTALL_COMMAND: &str = "install-extension";
+pub const INSTALL_ARGS: [&str; 4] = ["extension", "add", "--name", "azure-devops"];
+
+/// Shows why `az` failed; a missing extension comes with a button that installs it.
+pub fn report(error: &AzError) {
+    let body = i18n::explain(error);
+    if *error == AzError::NoExtension {
+        let install = NotificationAction::new(i18n::t("install"), INSTALL_COMMAND);
+        if host::notify_with_actions(NotificationLevel::Error, crate::TITLE, &body, &[install])
+            .is_ok()
+        {
+            return;
+        }
+    }
+    host::notify(NotificationLevel::Error, crate::TITLE, &body);
+}
+
+/// Runs the installation in a terminal of the project's machine, where its output shows.
+pub fn install_in_terminal() -> Result<(), Error> {
+    host::open_terminal("az extension add", "az", &INSTALL_ARGS.map(str::to_owned))
 }
 
 /// Added so `az` never stops to ask a question or colours its output.

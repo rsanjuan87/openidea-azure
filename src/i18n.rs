@@ -126,6 +126,12 @@ const TEXTS: &[[&str; 4]] = &[
         "Selecciona antes un pull request en el panel Azure Repos.",
         "请先在 Azure Repos 面板中选择一个拉取请求。",
     ],
+    [
+        "install",
+        "Install extension",
+        "Instalar extensión",
+        "安装扩展",
+    ],
     ["refresh", "Refresh", "Actualizar", "刷新"],
     ["draft", "Draft", "Borrador", "草稿"],
 ];

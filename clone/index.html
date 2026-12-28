@@ -17,17 +17,22 @@
     text-align: left; cursor: pointer; }
   button:hover { background: var(--openidea-bg-hover); }
   button[aria-pressed="true"] { background: var(--openidea-bg-selected); }
+  #install { width: auto; align-self: flex-start; background: var(--openidea-accent);
+    color: var(--openidea-fg-on-accent); }
+  #install[hidden] { display: none; }
   small, p { color: var(--openidea-fg-muted); margin: 0; }
 </style>
 </head>
 <body>
 <input type="search" id="search" aria-label="Search repositories" placeholder="Search repositories" autofocus>
 <p id="status" role="status">…</p>
+<button type="button" id="install" hidden></button>
 <ul id="list"></ul>
 <script>
   const search = document.getElementById("search");
   const status = document.getElementById("status");
   const list = document.getElementById("list");
+  const install = document.getElementById("install");
   const language = navigator.language.slice(0, 2);
   const words = {
     es: ["Buscar repositorios", "Cargando…", "No hay repositorios que coincidan."],
@@ -67,12 +72,20 @@
   search.addEventListener("input", show);
   openidea.onMessage((text) => {
     const message = JSON.parse(text);
+    install.hidden = !message.install;
+    install.disabled = false;
     if (message.op === "repos") {
       repos = message.items;
       show();
     } else if (message.op === "error") {
       status.textContent = message.text;
+      install.textContent = message.installLabel;
     }
+  });
+  install.addEventListener("click", () => {
+    install.disabled = true;
+    status.textContent = words[1];
+    openidea.postMessage(JSON.stringify({ op: "install" }));
   });
   openidea.postMessage(JSON.stringify({ op: "list" }));
 </script>

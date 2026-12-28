@@ -1,6 +1,7 @@
 //! The "Azure Repos" source of the clone dialog.
 
-use crate::{az, config, i18n};
+use crate::az::{self, AzError};
+use crate::{config, i18n};
 use openidea_plugin::host;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -37,14 +38,24 @@ struct Item {
     url: String,
 }
 
-/// Answers the page's `{"op":"list"}`.
+/// Answers the page's `{"op":"list"}` and `{"op":"install"}`. The dialog has no
+/// terminal, so the installation runs here and the list follows.
 pub fn handle_message(message: &str) {
-    if !serde_json::from_str::<Request>(message).is_ok_and(|r| r.op == "list") {
+    let Ok(request) = serde_json::from_str::<Request>(message) else {
         return;
-    }
-    let reply = match list() {
+    };
+    let result = match request.op.as_str() {
+        "list" => list(),
+        "install" => az::run(&az::INSTALL_ARGS, None)
+            .map_err(Failure::from)
+            .and_then(|_| list()),
+        _ => return,
+    };
+    let reply = match result {
         Ok(items) => json!({ "op": "repos", "items": items }),
-        Err(text) => json!({ "op": "error", "text": text }),
+        Err(failure) => {
+            json!({ "op": "error", "text": failure.text, "install": failure.install, "installLabel": i18n::t("install") })
+        }
     };
     if let Err(error) = host::post_view_message(VIEW, &reply.to_string()) {
         host::notify(
@@ -55,10 +66,28 @@ pub fn handle_message(message: &str) {
     }
 }
 
+struct Failure {
+    text: String,
+    /// The extension is missing, so the page offers to install it.
+    install: bool,
+}
+
+impl From<AzError> for Failure {
+    fn from(error: AzError) -> Self {
+        Self {
+            text: i18n::explain(&error),
+            install: error == AzError::NoExtension,
+        }
+    }
+}
+
 /// Every repository of the organization, by project and name.
-fn list() -> Result<Vec<Item>, String> {
+fn list() -> Result<Vec<Item>, Failure> {
     let Some(organization) = config::effective(None).organization else {
-        return Err(i18n::t("no-organization").to_owned());
+        return Err(Failure {
+            text: i18n::t("no-organization").to_owned(),
+            install: false,
+        });
     };
     let organization = format!("--organization={organization}");
     let args = [
@@ -69,7 +98,7 @@ fn list() -> Result<Vec<Item>, String> {
         &organization,
         "--api-version=7.1",
     ];
-    let found: Repositories = az::json(&args, None).map_err(|e| i18n::explain(&e))?;
+    let found: Repositories = az::json(&args, None)?;
     let mut items: Vec<Item> = found
         .value
         .into_iter()

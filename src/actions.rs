@@ -125,7 +125,7 @@ pub fn create(ctx: &Invocation) -> bool {
             true
         }
         Err(error) => {
-            warn(&i18n::explain(&error));
+            az::report(&error);
             false
         }
     }
@@ -197,7 +197,7 @@ pub fn vote(pr: &PullRequest, approve: bool, repo: Option<&AzureRepo>, ctx: &Inv
     match az::json::<serde_json::Value>(&args, Some(&project)) {
         Ok(_) => true,
         Err(error) => {
-            warn(&i18n::explain(&error));
+            az::report(&error);
             false
         }
     }

@@ -29,7 +29,8 @@ por defecto. En un repositorio con remoto de Azure, ambos salen del remoto.
 - **Clonar:** fuente "Azure Repos" en el diálogo de clonar (usa la organización de los ajustes).
 - **Panel "Azure Repos":** pull requests activos, detalle y votos; crear.
 - **Menú de cada pull request:** ver cambios, checkout, aprobar, rechazar, abrir en el navegador.
-- **Comandos:** comprobar conexión e iniciar sesión.
+- **Comandos:** comprobar conexión, iniciar sesión e instalar la extensión.
+- **Si falta la extensión:** la notificación, el panel y la página de clonar ofrecen instalarla.
 
 No completa ni fusiona pull requests, ni gestiona work items, pipelines, comentarios o permisos.
 

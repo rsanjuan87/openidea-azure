@@ -9,5 +9,6 @@
   "Azure Repos: New Pull Request": "Azure Repos: Nuevo pull request",
   "Azure Repos: Approve Pull Request": "Azure Repos: Aprobar pull request",
   "Azure Repos: Reject Pull Request": "Azure Repos: Rechazar pull request",
-  "Azure Repos: Sign In with Device Code (SSH)": "Azure Repos: Iniciar sesión con código de dispositivo (SSH)"
+  "Azure Repos: Sign In with Device Code (SSH)": "Azure Repos: Iniciar sesión con código de dispositivo (SSH)",
+  "Azure Repos: Install Azure DevOps Extension": "Azure Repos: Instalar la extensión de Azure DevOps"
 }

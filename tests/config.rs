@@ -116,3 +116,25 @@ fn errors_name_the_machine_of_the_project() {
         }
     }
 }
+
+#[test]
+fn a_missing_extension_offers_to_install_it() {
+    let host = host();
+    host.set_setting("organization", "\"acme\"");
+    host.on_process("az", |_, _| {
+        Ok(fail("The command requires the extension azure-devops."))
+    });
+    AzureRepos::default()
+        .run_command("check-connection", &host.invocation(), None)
+        .unwrap();
+    let sent = host.notifications_with_actions();
+    assert_eq!(sent[0].actions[0].command, "install-extension");
+
+    AzureRepos::default()
+        .run_command("install-extension", &host.invocation(), None)
+        .unwrap();
+    assert_eq!(
+        host.terminals()[0].args,
+        ["extension", "add", "--name", "azure-devops"]
+    );
+}

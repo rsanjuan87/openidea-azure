@@ -79,3 +79,26 @@ fn ignores_what_it_does_not_understand() {
     send(&host, r#"{"op":"other"}"#);
     assert!(host.view_messages().is_empty());
 }
+
+#[test]
+fn the_clone_page_can_install_the_extension_and_list_again() {
+    let host = without_project();
+    host.set_setting("organization", "\"acme\"");
+    let installed = std::cell::Cell::new(false);
+    host.on_process("az", move |args, _| {
+        Ok(match args[0].as_str() {
+            "extension" => {
+                installed.set(true);
+                ok("")
+            }
+            _ if installed.get() => ok(r#"{"value":[]}"#),
+            _ => fail("requires the extension azure-devops"),
+        })
+    });
+    send(&host, r#"{"op":"list"}"#);
+    send(&host, r#"{"op":"install"}"#);
+    let replies = replies(&host);
+    assert_eq!(replies[0]["install"], true);
+    assert_eq!(replies[1], json!({"op":"repos","items":[]}));
+    assert!(runs(&host, "az").contains(&"extension add --name azure-devops".to_string()));
+}

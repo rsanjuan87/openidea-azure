@@ -141,3 +141,38 @@ fn opens_the_pull_request_in_the_browser() {
         ["https://dev.azure.com/acme/Mi%20Web/_git/api/pullrequest/7"]
     );
 }
+
+#[test]
+fn a_missing_extension_adds_an_install_button() {
+    let host = azure();
+    host.on_process("az", |_, _| Ok(fail("requires the extension azure-devops")));
+    let mut plugin = AzureRepos::default();
+    let view = render(&mut plugin, &host);
+    assert!(view.toolbar.iter().any(|b| b.id == "install-extension"));
+    plugin
+        .handle(
+            "pull-requests",
+            ViewEvent::Button("install-extension".into()),
+            &host.invocation(),
+        )
+        .unwrap();
+    assert_eq!(
+        host.terminals()[0].args,
+        ["extension", "add", "--name", "azure-devops"]
+    );
+
+    host.on_process("az", |_, _| Ok(ok("[]")));
+    plugin
+        .handle(
+            "pull-requests",
+            ViewEvent::Button("refresh".into()),
+            &host.invocation(),
+        )
+        .unwrap();
+    assert!(
+        !render(&mut plugin, &host)
+            .toolbar
+            .iter()
+            .any(|b| b.id == "install-extension")
+    );
+}

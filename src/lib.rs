@@ -26,6 +26,7 @@ impl Plugin for AzureRepos {
         match id {
             "check-connection" => check_connection(ctx),
             "login" => host::open_terminal("az login", "az", &["login".to_owned()])?,
+            az::INSTALL_COMMAND => az::install_in_terminal()?,
             "login-device" => host::open_terminal(
                 "az login",
                 "az",
@@ -100,7 +101,7 @@ fn check_connection(ctx: &Invocation) {
         project.as_ref(),
     ) {
         Ok(_) => host::notify(NotificationLevel::Info, TITLE, i18n::t("connected")),
-        Err(error) => host::notify(NotificationLevel::Error, TITLE, &i18n::explain(&error)),
+        Err(error) => az::report(&error),
     }
 }
 
