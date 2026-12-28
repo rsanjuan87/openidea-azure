@@ -527,6 +527,7 @@ const TEXTS: &[[&str; 4]] = &[
         "En Settings › Plugins › Azure DevOps, elige el ejecutable del permiso de az: el IDE usará ese.",
         "在“设置 › 插件 › Azure DevOps”中为 az 权限选择可执行文件，IDE 将运行它。",
     ],
+    ["close", "Close", "Cerrar", "关闭"],
     ["refresh", "Refresh", "Actualizar", "刷新"],
     ["draft", "Draft", "Borrador", "草稿"],
 ];

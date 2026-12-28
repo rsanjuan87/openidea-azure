@@ -52,7 +52,11 @@ main { flex: 1; display: flex; min-height: 0; border-top: 1px solid var(--openid
 .badge svg { width: 12px; height: 12px; }
 .marks { display: flex; gap: 4px; flex: none; }
 
-.board { display: flex; gap: 8px; align-items: flex-start; min-height: 100%; }
+main.boarding:not(.open) #list { flex: 1; width: auto; height: auto; }
+main.boarding:not(.open) :is(#splitter, #detail) { display: none; }
+main.boarding.open #list { width: var(--list-width, 62%); }
+.close { float: right; font-size: 1.3em; line-height: 1; }
+.board { display: flex; gap: 8px; min-height: 100%; }
 .column { flex: 1; min-width: 160px; }
 .column h3 { margin: 4px 6px; }
 .column.over { background: var(--openidea-bg-hover); }

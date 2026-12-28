@@ -370,7 +370,7 @@ impl App {
             "board": self.board,
             "selected": self.selected,
             "detail": self.detail,
-            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh"), "more": i18n::t("menu-more"), "account": i18n::t("accounts") },
+            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh"), "more": i18n::t("menu-more"), "account": i18n::t("accounts"), "close": i18n::t("close") },
         });
         if let Err(error) = host::post_view_message(self.tab(), &state.to_string()) {
             host::notify(NotificationLevel::Error, crate::TITLE, &error.to_string());

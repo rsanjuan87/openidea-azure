@@ -106,7 +106,11 @@ function row(item) {
   node.setAttribute("role", "option");
   node.setAttribute("aria-selected", item.id === state.selected);
   node.dataset.id = item.id;
-  const select = () => send({ op: "select", id: item.id });
+  const select = () => {
+    dismissed = null;
+    showLayout();
+    send({ op: "select", id: item.id });
+  };
   node.onclick = select;
   node.onkeydown = (event) => {
     if (event.target !== node) return;
@@ -270,13 +274,30 @@ function detailRow(line) {
   );
 }
 
+// A board takes the whole panel until a card is opened.
+let dismissed = null;
+const detailOpen = () => !!state.board && !!state.detail && dismissed !== state.selected;
+function showLayout() {
+  const main = document.querySelector("main");
+  main.classList.toggle("boarding", !!state.board);
+  main.classList.toggle("open", detailOpen());
+}
+function closeDetail() {
+  dismissed = state.selected;
+  showLayout();
+  $("list").querySelector(`[data-id="${CSS.escape(dismissed)}"]`)?.focus();
+}
+
 function drawDetail() {
   const detail = state.detail;
   const root = $("detail");
   if (!detail) return root.replaceChildren();
   const [source, target] = detail.chips;
   const chip = (name) => el("span", { className: "chip", textContent: name });
+  const close = state.board && button("×", closeDetail, { className: "close", title: state.labels.close });
+  close?.setAttribute("aria-label", state.labels.close);
   const nodes = [
+    ...(close ? [close] : []),
     el("h2", { textContent: detail.title }),
     el(
       "div",
@@ -346,10 +367,14 @@ function draw() {
   );
   drawList();
   drawDetail();
+  showLayout();
   if (focused) $(focused[0]).querySelectorAll("button")[focused[1]]?.focus();
 }
 
 $("search").oninput = drawList;
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !openMenu && detailOpen()) closeDetail();
+});
 addEventListener("pointerdown", (event) => {
   if (openMenu && !openMenu.list.contains(event.target) && !openMenu.opener.contains(event.target)) closeMenu();
 });
