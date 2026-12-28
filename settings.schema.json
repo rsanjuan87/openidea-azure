@@ -1,0 +1,6 @@
+{
+  "properties": {
+    "organization": { "type": "string", "title": "Organization", "default": "" },
+    "project": { "type": "string", "title": "Default project", "default": "" }
+  }
+}

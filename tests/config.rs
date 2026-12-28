@@ -1,0 +1,94 @@
+mod common;
+
+use azure_repos::az::AzError;
+use azure_repos::config::{Config, effective, normalize_organization};
+use azure_repos::remote::AzureRepo;
+use azure_repos::{AzureRepos, i18n};
+use common::*;
+use openidea_plugin::{NotificationLevel, Plugin};
+
+#[test]
+fn accepts_an_organization_name_or_url() {
+    let url = Some("https://dev.azure.com/acme".to_string());
+    assert_eq!(normalize_organization("acme"), url);
+    assert_eq!(normalize_organization(" https://dev.azure.com/acme/ "), url);
+    assert_eq!(normalize_organization("https://acme.visualstudio.com"), url);
+    assert_eq!(normalize_organization(""), None);
+    assert_eq!(normalize_organization("https://example.com/x"), None);
+}
+
+#[test]
+fn the_remote_wins_over_settings() {
+    let host = host();
+    host.set_setting("organization", "\"other\"");
+    host.set_setting("project", "\"Other\"");
+    let remote = AzureRepo {
+        organization: "https://dev.azure.com/acme".into(),
+        project: "Web".into(),
+        repository: "api".into(),
+    };
+    assert_eq!(effective(Some(remote)).project.as_deref(), Some("Web"));
+    assert_eq!(
+        effective(None),
+        Config {
+            organization: Some("https://dev.azure.com/other".into()),
+            project: Some("Other".into()),
+            repository: None
+        }
+    );
+}
+
+#[test]
+fn check_connection_asks_for_the_organization_first() {
+    let host = host();
+    AzureRepos
+        .run_command("check-connection", &host.invocation(), None)
+        .unwrap();
+    assert!(host.process_runs().is_empty());
+    assert_eq!(host.notifications()[0].body, i18n::t("no-organization"));
+}
+
+#[test]
+fn check_connection_lists_projects() {
+    let host = host();
+    host.set_setting("organization", "\"acme\"");
+    host.on_process("az", |_, _| Ok(ok("{\"value\":[]}")));
+    AzureRepos
+        .run_command("check-connection", &host.invocation(), None)
+        .unwrap();
+    assert_eq!(
+        runs(&host, "az"),
+        ["devops project list --organization=https://dev.azure.com/acme --output json"]
+    );
+    assert_eq!(host.notifications()[0].level, NotificationLevel::Info);
+}
+
+#[test]
+fn every_error_says_what_to_do_in_every_language() {
+    let host = host();
+    for tag in ["en", "es", "zh-CN"] {
+        host.set_locale(tag);
+        let all = [
+            AzError::Missing,
+            AzError::NoExtension,
+            AzError::NotLoggedIn,
+            AzError::Restricted,
+        ];
+        let texts: std::collections::BTreeSet<String> = all.iter().map(i18n::explain).collect();
+        assert_eq!(texts.len(), 4, "{tag}");
+        assert!(texts.iter().all(|t| !t.is_empty()));
+        assert!(
+            i18n::explain(&AzError::NoExtension).contains("az extension add --name azure-devops")
+        );
+        assert!(i18n::explain(&AzError::NotLoggedIn).contains("az login"));
+    }
+}
+
+#[test]
+fn login_opens_a_terminal() {
+    let host = host();
+    AzureRepos
+        .run_command("login", &host.invocation(), None)
+        .unwrap();
+    assert_eq!(host.terminals().len(), 1);
+}

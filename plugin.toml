@@ -9,3 +9,16 @@ activation = ["on-command:*", "on-view:*"]
 
 [capabilities]
 required = ["process:az", "process:git", "vcs.read", "vcs.write", "project.read"]
+
+[contributes.settings]
+schema = "settings.schema.json"
+
+[[contributes.commands]]
+id = "check-connection"
+title = "Azure Repos: Check Connection"
+category = "Azure Repos"
+
+[[contributes.commands]]
+id = "login"
+title = "Azure Repos: Sign In (az login)"
+category = "Azure Repos"

@@ -1,0 +1,47 @@
+//! Which organization and project the plugin works against.
+
+use crate::remote::AzureRepo;
+use openidea_plugin::host;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Config {
+    pub organization: Option<String>,
+    pub project: Option<String>,
+    pub repository: Option<String>,
+}
+
+/// Accepts `acme` or an Azure DevOps URL; returns `https://dev.azure.com/acme`.
+pub fn normalize_organization(text: &str) -> Option<String> {
+    let text = text.trim().trim_end_matches('/');
+    let name = match text.split_once("://") {
+        None => text,
+        Some(("https", rest)) => match rest.split_once('/') {
+            Some(("dev.azure.com", path)) => path,
+            None => rest.strip_suffix(".visualstudio.com")?,
+            _ => return None,
+        },
+        Some(_) => return None,
+    };
+    let valid = !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    valid.then(|| format!("https://dev.azure.com/{name}"))
+}
+
+/// The repository's remote when there is one, else the settings.
+pub fn effective(remote: Option<AzureRepo>) -> Config {
+    match remote {
+        Some(remote) => Config {
+            organization: Some(remote.organization),
+            project: Some(remote.project),
+            repository: Some(remote.repository),
+        },
+        None => Config {
+            organization: host::setting_string("organization")
+                .and_then(|o| normalize_organization(&o)),
+            project: host::setting_string("project").filter(|p| !p.trim().is_empty()),
+            repository: None,
+        },
+    }
+}
