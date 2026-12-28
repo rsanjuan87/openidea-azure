@@ -342,6 +342,7 @@ function draw() {
     }),
   );
   $("toolbar").replaceChildren(...toolbar.map((a) => button(a.label, () => send({ op: "do", action: a.id }))));
+  $("toolbar").append(iconButton("ok", labels.check || "", () => send({ op: "do", action: "check-connection" })));
   if (state.account) {
     const account = button("", () => send({ op: "do", action: "accounts" }), { className: "account", title: labels.account });
     account.append(avatar(state.account), el("span", { textContent: state.account }));

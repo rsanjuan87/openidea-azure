@@ -4,7 +4,7 @@
       "type": "string",
       "title": "Organization",
       "group": "Connection",
-      "description": "Only when the project has no Azure DevOps remote.",
+      "description": "Only when the project has no Azure DevOps remote. Check the connection with the \u2713 button of a panel.",
       "default": ""
     },
     "project": {

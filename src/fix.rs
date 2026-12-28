@@ -69,7 +69,7 @@ impl Fix {
     /// possible (permission refused), offers to copy it instead.
     pub fn run(self) {
         match self {
-            Self::DownloadAz => return crate::setup::open(),
+            Self::DownloadAz => return crate::download::offer(),
             // The IDE has its own chooser for where a program is.
             Self::AzPath => {
                 // The IDE's own chooser is the only one whose choice it runs.

@@ -177,10 +177,3 @@ fn a_missing_az_offers_to_get_it() {
         );
     }
 }
-
-#[test]
-fn downloading_az_opens_the_dialog_that_installs_it() {
-    let host = azure();
-    Fix::DownloadAz.run();
-    assert_eq!(host.revealed_views(), ["azure-setup"]);
-}

@@ -20,8 +20,6 @@
   "Azure Code": "Azure 代码",
   "Azure DevOps: Signed-in Accounts": "Azure DevOps：已登录账户",
   "Azure DevOps: Download Azure CLI": "Azure DevOps：下载 Azure CLI",
-  "General": "常规",
-  "Check connection": "检查连接",
   "Download Azure CLI": "下载 Azure CLI",
   "Open changes when a pull request is selected": "选择拉取请求时打开更改",
   "Squash when completing": "完成时压缩提交",
@@ -37,6 +35,6 @@
   "Always": "总是",
   "Never": "从不",
   "Azure DevOps: Choose the az Executable…": "Azure DevOps：选择 az 可执行文件…",
-  "Azure CLI and accounts…": "Azure CLI 与账户…",
-  "Azure DevOps: Azure CLI and Accounts…": "Azure DevOps：Azure CLI 与账户…"
+  "Azure DevOps: Azure CLI and Accounts…": "Azure DevOps：Azure CLI 与账户…",
+  "Only when the project has no Azure DevOps remote. Check the connection with the ✓ button of a panel.": "仅当项目没有 Azure DevOps 远程时使用。请用面板中的 ✓ 按钮检查连接。"
 }
