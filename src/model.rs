@@ -1,5 +1,6 @@
 //! What the page shows: the plugin builds it, the page only draws it.
 
+use crate::i18n;
 use serde::Serialize;
 
 /// An icon of the page with the words that explain it.
@@ -50,6 +51,10 @@ pub struct Action {
     pub label: String,
     /// Sent back with the action: which thread, log or approval.
     pub value: String,
+    /// The label of the menu it sits in; empty for a button of its own.
+    pub group: &'static str,
+    /// Hard to take back: set apart and coloured.
+    pub danger: bool,
 }
 
 impl Action {
@@ -57,13 +62,39 @@ impl Action {
         Self {
             id,
             label: label.into(),
-            value: String::new(),
+            ..Default::default()
         }
     }
 
     pub fn value(mut self, value: impl Into<String>) -> Self {
         self.value = value.into();
         self
+    }
+
+    /// The buttons and menus of a detail panel, from the ids of its actions.
+    pub fn menus(ids: &[&'static str]) -> Vec<Self> {
+        ids.iter()
+            .map(|&id| {
+                let menu = match id {
+                    "approve" | "suggest" | "wait" | "reject" | "reset" => "menu-vote",
+                    "autocomplete" | "cancel-autocomplete" | "complete" | "bypass" => {
+                        "menu-complete"
+                    }
+                    "add-reviewer" | "add-work-item" | "add-label" => "menu-add",
+                    "assign-me" | "assign" => "menu-assign",
+                    "edit-title" | "edit-description" | "publish" | "draft" | "abandon"
+                    | "reactivate" | "delete" | "browser" | "copy-link" | "copy-name" => {
+                        "menu-more"
+                    }
+                    _ => "",
+                };
+                Self {
+                    group: if menu.is_empty() { "" } else { i18n::t(menu) },
+                    danger: matches!(id, "reject" | "bypass" | "abandon" | "delete" | "cancel"),
+                    ..Self::new(id, i18n::t(&format!("do-{id}")))
+                }
+            })
+            .collect()
     }
 }
 

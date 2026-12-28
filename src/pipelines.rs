@@ -100,12 +100,6 @@ pub fn list(scope: &Scope, filter: &str) -> Result<Vec<Item>, Problem> {
         .collect())
 }
 
-fn actions_of(ids: &[&'static str]) -> Vec<Action> {
-    ids.iter()
-        .map(|id| Action::new(id, i18n::t(&format!("do-{id}"))))
-        .collect()
-}
-
 pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> {
     if filter != "runs" {
         let recent = runs(scope, &["--top=10", &format!("--pipeline-ids={id}")])?;
@@ -114,7 +108,7 @@ pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> 
                 || format!("#{id}"),
                 |r| text(&r["definition"]["name"]).to_owned(),
             ),
-            actions: actions_of(&["run", "browser", "copy-link"]),
+            actions: Action::menus(&["run", "browser", "copy-link"]),
             ..Default::default()
         };
         let rows = array(&recent)
@@ -140,7 +134,7 @@ pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> 
         title: item.title,
         subtitle: format!("{} · {commit}", item.subtitle),
         marks: vec![state(&run)],
-        actions: actions_of(&ids),
+        actions: Action::menus(&ids),
         sections: Vec::new(),
     };
 

@@ -197,3 +197,40 @@ fn palette_commands_act_on_the_pull_request_selected_in_the_page() {
         .unwrap();
     assert!(runs(&host, "git").contains(&"switch feature/x".to_string()));
 }
+
+#[test]
+fn the_actions_of_a_pull_request_are_grouped_in_menus() {
+    let host = azure();
+    answering(&host, conflicting());
+    let mut plugin = AzureRepos::default();
+    send(&mut plugin, &host, json!({"op":"ready"}));
+    let page = send(&mut plugin, &host, json!({"op":"select","id":"7"}));
+    let actions = page["detail"]["actions"].as_array().unwrap();
+    let in_group = |group: &str| -> Vec<&str> {
+        let wanted = if group.is_empty() { "" } else { i18n::t(group) };
+        let found = actions
+            .iter()
+            .filter(|a| a["group"].as_str() == Some(wanted));
+        found.map(|a| a["id"].as_str().unwrap()).collect()
+    };
+    assert_eq!(in_group(""), ["checkout", "show-changes", "comment"]);
+    assert_eq!(
+        in_group("menu-vote"),
+        ["approve", "suggest", "wait", "reject", "reset"]
+    );
+    assert_eq!(
+        in_group("menu-complete"),
+        ["autocomplete", "complete", "bypass"]
+    );
+    assert_eq!(
+        in_group("menu-add"),
+        ["add-reviewer", "add-work-item", "add-label"]
+    );
+    assert!(in_group("menu-more").contains(&"abandon"));
+    let dangerous: Vec<&str> = actions
+        .iter()
+        .filter(|a| a["danger"] == true)
+        .map(|a| a["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(dangerous, ["reject", "bypass", "abandon"]);
+}

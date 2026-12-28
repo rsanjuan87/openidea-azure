@@ -27,6 +27,8 @@ const ICONS = {
   pipeline: circle(3.5, 8) + circle(12.5, 8) + "M5.5 8h5",
   checkout: "M8 1.5v8M5 6.5l3 3 3-3M2.5 10.5v3h11v-3",
   refresh: "M13.5 8a5.5 5.5 0 11-2-4.2M12 1.5v2.8H9.2",
+  chevron: "M4.5 6.5L8 10l3.5-3.5",
+  more: circle(3, 8, 1) + circle(8, 8, 1) + circle(13, 8, 1),
 };
 
 function icon(name, label) {
@@ -141,11 +143,90 @@ function drawList() {
   if (focused) list.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus();
 }
 
+const run = (action) => send({ op: "do", action: action.id, id: state.selected, value: action.value });
+
 function actionButton(action) {
   const primary = action.id === "checkout" ? "primary" : "";
-  return button(action.label, () => send({ op: "do", action: action.id, id: state.selected, value: action.value }), {
-    className: primary,
+  return button(action.label, () => run(action), { className: primary });
+}
+
+let openMenu = null;
+function closeMenu(refocus) {
+  if (!openMenu) return;
+  const { list, opener } = openMenu;
+  openMenu = null;
+  list.remove();
+  opener.setAttribute("aria-expanded", "false");
+  if (refocus) opener.focus();
+}
+
+// A button that opens its actions in a popup, moved through with the arrows.
+function menuButton(label, actions) {
+  const more = label === state.labels.more;
+  const opener = button(more ? "" : label, () => (openMenu?.opener === opener ? closeMenu() : show()), {
+    className: "menu-button",
+    title: more ? label : "",
   });
+  opener.setAttribute("aria-haspopup", "menu");
+  opener.setAttribute("aria-expanded", "false");
+  if (more) opener.setAttribute("aria-label", label);
+  opener.append(icon(more ? "more" : "chevron"));
+  opener.onkeydown = (event) => {
+    if (event.key !== "ArrowDown") return;
+    event.preventDefault();
+    show();
+  };
+
+  function show() {
+    closeMenu();
+    const items = actions.map((action) =>
+      button(
+        action.label,
+        () => {
+          closeMenu(true);
+          run(action);
+        },
+        { className: action.danger ? "danger" : "", tabIndex: -1 },
+      ),
+    );
+    for (const item of items) item.setAttribute("role", "menuitem");
+    const list = el("div", { className: "menu" }, ...items);
+    list.setAttribute("role", "menu");
+    list.setAttribute("aria-label", label);
+    list.onkeydown = (event) => {
+      const at = items.indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+      if (to !== undefined) items[(to + items.length) % items.length].focus();
+      else if (event.key === "Escape") closeMenu(true);
+      else if (event.key === "Tab") return closeMenu(true);
+      else return;
+      event.preventDefault();
+    };
+    document.body.append(list);
+    const at = opener.getBoundingClientRect();
+    const left = Math.min(at.left, document.body.clientWidth - list.offsetWidth - 4);
+    const below = at.bottom + 2;
+    const top = below + list.offsetHeight > window.innerHeight ? at.top - list.offsetHeight - 2 : below;
+    list.style.left = `${Math.max(left, 4)}px`;
+    list.style.top = `${Math.max(top, 4)}px`;
+    opener.setAttribute("aria-expanded", "true");
+    openMenu = { list, opener };
+    items[0].focus();
+  }
+  return opener;
+}
+
+// Actions of one group share a menu; a group of one stays a button.
+function actionBar(actions) {
+  const groups = new Map();
+  for (const action of actions) {
+    const key = action.group || action.id;
+    groups.set(key, [...(groups.get(key) || []), action]);
+  }
+  const nodes = [...groups].map(([key, list]) =>
+    list[0].group && (list.length > 1 || key === state.labels.more) ? menuButton(key, list) : actionButton(list[0]),
+  );
+  return el("div", { className: "actions" }, ...nodes);
 }
 
 function drawDetail() {
@@ -156,7 +237,7 @@ function drawDetail() {
     el("h2", { textContent: detail.title }),
     el("div", { className: "subtitle", textContent: detail.subtitle }),
     el("div", { className: "labels" }, ...detail.marks.map((m) => el("span", {}, icon(m.icon), el("span", { textContent: m.label })))),
-    el("div", { className: "actions" }, ...detail.actions.map(actionButton)),
+    actionBar(detail.actions),
   ];
   for (const section of detail.sections) {
     nodes.push(el("h3", { textContent: section.title }));
@@ -176,7 +257,17 @@ function drawDetail() {
   root.replaceChildren(...nodes);
 }
 
+// Buttons are redrawn on every state: the focused one is found again by its place.
+function focusKey() {
+  const node = document.activeElement;
+  const area = node?.closest("#tabs, #filters, #toolbar, #detail, #problem");
+  if (!area || node.dataset.id) return null;
+  return [area.id, [...area.querySelectorAll("button")].indexOf(node)];
+}
+
 function draw() {
+  closeMenu();
+  const focused = focusKey();
   const { tabs = [], filters = [], toolbar = [], commands = [], labels } = state;
   $("tabs").replaceChildren(
     ...tabs.map((tab) => {
@@ -213,9 +304,15 @@ function draw() {
   );
   drawList();
   drawDetail();
+  if (focused) $(focused[0]).querySelectorAll("button")[focused[1]]?.focus();
 }
 
 $("search").oninput = drawList;
+addEventListener("pointerdown", (event) => {
+  if (openMenu && !openMenu.list.contains(event.target) && !openMenu.opener.contains(event.target)) closeMenu();
+});
+addEventListener("resize", () => closeMenu());
+addEventListener("blur", () => closeMenu());
 
 // The list's width, dragged or moved with the arrow keys.
 const resize = (width) => {

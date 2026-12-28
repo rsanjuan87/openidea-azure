@@ -35,7 +35,10 @@ struct Context {
 
 /// The project, organization and repository a state was loaded for.
 fn scope_key(ctx: &Invocation) -> String {
-    let root = ctx.project().and_then(|p| p.root().ok()).unwrap_or_default();
+    let root = ctx
+        .project()
+        .and_then(|p| p.root().ok())
+        .unwrap_or_default();
     Scope::of(ctx).map_or_else(
         || root.clone(),
         |s| {
@@ -171,9 +174,12 @@ impl App {
     /// Puts back what the page shows. False when it showed another project or
     /// repository: the list is then loaded anew and the message dropped.
     fn restore(&mut self, context: &Context, panel: &mut Panel, ctx: &Invocation) -> bool {
-        let Some(tab) = TABS.iter().position(|t| *t == context.tab) else { return true };
+        let Some(tab) = TABS.iter().position(|t| *t == context.tab) else {
+            return true;
+        };
         let scope = scope_key(ctx);
-        let same = self.tab == tab && self.filters[tab] == context.filter && self.scope == context.scope;
+        let same =
+            self.tab == tab && self.filters[tab] == context.filter && self.scope == context.scope;
         self.tab = tab;
         self.filters[tab] = context.filter.clone();
         if context.scope != scope {
@@ -329,7 +335,7 @@ impl App {
             "board": self.board,
             "selected": self.selected,
             "detail": self.detail,
-            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh") },
+            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh"), "more": i18n::t("menu-more") },
         });
         if let Err(error) = host::post_view_message(VIEW, &state.to_string()) {
             host::notify(NotificationLevel::Error, crate::TITLE, &error.to_string());

@@ -179,7 +179,13 @@ fn whole_description(scope: &Scope, id: u64) -> Result<Option<String>, AzError> 
 }
 
 /// What completing will do, shown before it is done.
-pub fn completion_summary(about: &str, target: &str, squash: bool, delete: bool, reason: Option<&str>) -> String {
+pub fn completion_summary(
+    about: &str,
+    target: &str,
+    squash: bool,
+    delete: bool,
+    reason: Option<&str>,
+) -> String {
     let answer = |yes: bool| i18n::t(if yes { "yes" } else { "no" }).to_lowercase();
     let mut summary = format!(
         "{about}\n→ {target}\n{}: {}\n{}: {}",
@@ -282,9 +288,7 @@ fn actions_of(pr: &PullRequest) -> Vec<Action> {
         ids.push("reactivate");
     }
     ids.extend(["browser", "copy-link"]);
-    ids.into_iter()
-        .map(|id| Action::new(id, i18n::t(&format!("do-{id}"))))
-        .collect()
+    Action::menus(&ids)
 }
 
 /// Yes or no, or `None` when dismissed.

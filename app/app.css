@@ -62,6 +62,15 @@ h3 { margin: 16px 0 4px; font-size: inherit; color: var(--openidea-fg-muted); }
 .actions button.primary:hover { background: var(--openidea-bg-button-primary-hover); }
 .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding: 2px 0; }
 .line > span { flex: 1; min-width: 120px; white-space: pre-wrap; user-select: text; }
+.menu-button { display: inline-flex; gap: 2px; align-items: center; }
+.menu { position: fixed; z-index: 1; display: flex; flex-direction: column; min-width: 180px;
+  max-height: calc(100% - 8px); overflow: auto; padding: 4px; background: var(--openidea-bg-elevated);
+  border: 1px solid var(--openidea-border); border-radius: var(--openidea-radius-control);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3); }
+.menu button { text-align: left; flex: none; }
+.menu button:focus { background: var(--openidea-bg-selected); }
+.danger { color: var(--openidea-change-deleted); }
+.menu .danger { margin-top: 4px; }
 pre { margin: 0; white-space: pre-wrap; user-select: text; font-family: var(--openidea-font-mono); }
 
 .ok, .pr-open { color: var(--openidea-success); }

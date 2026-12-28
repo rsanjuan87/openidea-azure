@@ -94,16 +94,10 @@ pub fn list(scope: &Scope, filter: &str) -> Result<Vec<Item>, Problem> {
         .collect())
 }
 
-fn actions_of(ids: &[&'static str]) -> Vec<Action> {
-    ids.iter()
-        .map(|id| Action::new(id, i18n::t(&format!("do-{id}"))))
-        .collect()
-}
-
 pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> {
     let mut detail = Detail {
         title: id.to_owned(),
-        actions: actions_of(&["checkout", "browser", "copy-link", "copy-name"]),
+        actions: Action::menus(&["checkout", "browser", "copy-link", "copy-name"]),
         ..Default::default()
     };
     let Some(repo) = scope.repo.as_ref() else {

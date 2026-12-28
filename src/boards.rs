@@ -111,7 +111,10 @@ fn linked_here(scope: &Scope, work: &Value) -> Result<Option<String>, AzError> {
     let repository = format!("--repository={}", repo.repository);
     let shown = scope.json(&["repos", "show", &scope.org(), &project, &repository])?;
     let id = text(&shown["id"]);
-    Ok(links.into_iter().find(|(r, _)| id.is_empty() || r.eq_ignore_ascii_case(id)).map(|(_, branch)| branch))
+    Ok(links
+        .into_iter()
+        .find(|(r, _)| id.is_empty() || r.eq_ignore_ascii_case(id))
+        .map(|(_, branch)| branch))
 }
 
 /// `12-fix-login` for work item 12, "Fix Login!".
@@ -144,13 +147,13 @@ pub fn detail(scope: &Scope, id: &str) -> Result<Detail, AzError> {
     let mut detail = Detail {
         title: shown.title,
         subtitle: shown.subtitle,
-        actions: ids
-            .iter()
-            .map(|id| Action::new(id, i18n::t(&format!("do-{id}"))))
-            .collect(),
+        actions: Action::menus(&ids),
         ..Default::default()
     };
-    let branches = linked_branches(&work).into_iter().map(|(_, b)| Row::new(b).icon("branch")).collect();
+    let branches = linked_branches(&work)
+        .into_iter()
+        .map(|(_, b)| Row::new(b).icon("branch"))
+        .collect();
     detail.rows(i18n::t("sec-branch"), branches);
     detail.text(
         i18n::t("sec-description"),

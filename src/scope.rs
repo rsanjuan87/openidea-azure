@@ -63,7 +63,14 @@ impl Scope {
             format!("--area={area}"),
             format!("--resource={resource}"),
             self.org(),
-            format!("--api-version=7.1{}", if PREVIEW.contains(&resource) { "-preview" } else { "" }),
+            format!(
+                "--api-version=7.1{}",
+                if PREVIEW.contains(&resource) {
+                    "-preview"
+                } else {
+                    ""
+                }
+            ),
         ];
         for (flag, pairs) in [("--route-parameters", route), ("--query-parameters", query)] {
             if !pairs.is_empty() {

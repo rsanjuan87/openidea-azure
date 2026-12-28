@@ -120,7 +120,8 @@ fn run_with_input(
     stdin: Option<&str>,
 ) -> Result<String, AzError> {
     // `az` replaces `@path` with the file's content, which would then be uploaded.
-    let reads_a_file = |a: &&str| a.starts_with('@') || a.split_once('=').is_some_and(|(_, v)| v.starts_with('@'));
+    let reads_a_file =
+        |a: &&str| a.starts_with('@') || a.split_once('=').is_some_and(|(_, v)| v.starts_with('@'));
     if args.iter().any(reads_a_file) {
         return Err(AzError::Failed(crate::i18n::t("at-sign").to_owned()));
     }
@@ -287,7 +288,10 @@ impl From<RawPullRequest> for PullRequest {
             merge_status: raw.merge_status.unwrap_or_default(),
             auto_complete: raw.auto_complete_set_by.is_some_and(|v| !v.is_null()),
             repository_id: repository.id.unwrap_or_default(),
-            fork: raw.fork_source.and_then(|f| f.repository).and_then(|r| r.remote_url),
+            fork: raw
+                .fork_source
+                .and_then(|f| f.repository)
+                .and_then(|r| r.remote_url),
             description: raw.description,
             source_commit: raw.last_merge_source_commit.map(|c| c.commit_id),
             target_commit: raw.last_merge_target_commit.map(|c| c.commit_id),
