@@ -76,7 +76,13 @@ impl Panel {
         } else {
             Body::Tree(self.items())
         };
-        View::new(body).button(Button::new("refresh", i18n::t("refresh")).icon("refresh"))
+        View::new(body)
+            .button(Button::new("refresh", i18n::t("refresh")).icon("refresh"))
+            .button(
+                Button::new("create", i18n::t("create"))
+                    .icon("add")
+                    .enabled(self.repo.is_some()),
+            )
     }
 
     fn items(&self) -> Vec<TreeItem> {

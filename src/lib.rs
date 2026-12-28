@@ -35,6 +35,18 @@ impl Plugin for AzureRepos {
                     actions::show_changes(pr, self.panel.repo.as_ref(), ctx);
                 }
             }
+            "create" => {
+                if actions::create(ctx) {
+                    self.reload(ctx);
+                }
+            }
+            "approve" | "reject" => {
+                if let Some(pr) = self.panel.find(arg)
+                    && actions::vote(pr, id == "approve", self.panel.repo.as_ref(), ctx)
+                {
+                    self.reload(ctx);
+                }
+            }
             "checkout" => {
                 if let Some(pr) = self.panel.find(arg) {
                     actions::checkout(pr, ctx);
@@ -43,6 +55,13 @@ impl Plugin for AzureRepos {
             _ => return Err(Error::NotFound(id.into())),
         }
         Ok(None)
+    }
+}
+
+impl AzureRepos {
+    fn reload(&mut self, ctx: &Invocation) {
+        self.panel.refresh(ctx);
+        host::refresh_view(panel::VIEW);
     }
 }
 
@@ -85,6 +104,12 @@ impl Views for AzureRepos {
 
     fn handle(&mut self, view: &str, event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
         if view == panel::VIEW {
+            if event == ViewEvent::Button("create".into()) {
+                if actions::create(ctx) {
+                    self.reload(ctx);
+                }
+                return Ok(());
+            }
             self.panel.handle(event, ctx);
         }
         Ok(())

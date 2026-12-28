@@ -5,5 +5,8 @@
   "Default project": "Proyecto por defecto",
   "Azure Repos: Open Pull Request in Browser": "Azure Repos: Abrir pull request en el navegador",
   "Azure Repos: Show Pull Request Changes": "Azure Repos: Ver cambios del pull request",
-  "Azure Repos: Check Out Pull Request": "Azure Repos: Hacer checkout del pull request"
+  "Azure Repos: Check Out Pull Request": "Azure Repos: Hacer checkout del pull request",
+  "Azure Repos: New Pull Request": "Azure Repos: Nuevo pull request",
+  "Azure Repos: Approve Pull Request": "Azure Repos: Aprobar pull request",
+  "Azure Repos: Reject Pull Request": "Azure Repos: Rechazar pull request"
 }

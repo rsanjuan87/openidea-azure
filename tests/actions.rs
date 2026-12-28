@@ -91,3 +91,111 @@ fn checkout_runs_once_and_reports_why_it_failed() {
             .contains("would be overwritten")
     );
 }
+
+fn answer(host: &MockHost, answers: &[Option<&str>]) {
+    for a in answers {
+        match a {
+            Some(text) => host.answer_next_prompt(Some(&[text])),
+            None => host.answer_next_prompt(None),
+        }
+    }
+}
+
+fn created(host: &MockHost) -> Vec<Vec<String>> {
+    let runs = host.process_runs().into_iter();
+    runs.filter(|r| r.args.get(2).is_some_and(|a| a == "create"))
+        .map(|r| r.args)
+        .collect()
+}
+
+#[test]
+fn creates_a_pull_request_from_the_answers() {
+    let (host, mut plugin) = loaded(&pr());
+    host.on_process("git", |_, _| Ok(ok("feature/y\n")));
+    answer(
+        &host,
+        &[
+            Some("feature/y"),
+            Some("main"),
+            Some("-urgente"),
+            Some("body"),
+            Some("yes"),
+            Some("ok"),
+        ],
+    );
+    plugin
+        .run_command("create", &host.invocation(), None)
+        .unwrap();
+    assert_eq!(
+        created(&host),
+        [[
+            "repos",
+            "pr",
+            "create",
+            "--organization=https://dev.azure.com/acme",
+            "--project=Web",
+            "--repository=api",
+            "--source-branch=feature/y",
+            "--target-branch=main",
+            "--title=-urgente",
+            "--description=body",
+            "--draft=true",
+            "--output",
+            "json"
+        ]]
+    );
+}
+
+#[test]
+fn cancelling_or_leaving_the_title_empty_creates_nothing() {
+    let all = [
+        Some("feature/y"),
+        Some("main"),
+        Some("Title"),
+        Some("body"),
+        Some("no"),
+        Some("ok"),
+    ];
+    for cancelled in [0, 1, 2, 3, 4, 5] {
+        let (host, mut plugin) = loaded(&pr());
+        host.on_process("git", |_, _| Ok(ok("feature/y\n")));
+        let mut answers = all.to_vec();
+        answers[cancelled] = None;
+        answer(&host, &answers[..=cancelled]);
+        plugin
+            .run_command("create", &host.invocation(), None)
+            .unwrap();
+        assert!(created(&host).is_empty(), "cancelled step {cancelled}");
+    }
+    let (host, mut plugin) = loaded(&pr());
+    host.on_process("git", |_, _| Ok(ok("feature/y\n")));
+    answer(&host, &[Some("feature/y"), Some("main"), Some("  ")]);
+    plugin
+        .run_command("create", &host.invocation(), None)
+        .unwrap();
+    assert!(created(&host).is_empty());
+}
+
+#[test]
+fn votes_only_after_confirming() {
+    let votes = |host: &MockHost| -> Vec<String> {
+        runs(host, "az")
+            .into_iter()
+            .filter(|r| r.contains("set-vote"))
+            .collect()
+    };
+    for (command, vote) in [("approve", "approve"), ("reject", "reject")] {
+        let (host, mut plugin) = loaded(&pr());
+        answer(&host, &[None]);
+        invoke(&mut plugin, &host, command);
+        assert!(votes(&host).is_empty());
+        answer(&host, &[Some("ok")]);
+        invoke(&mut plugin, &host, command);
+        assert_eq!(
+            votes(&host),
+            [format!(
+                "repos pr set-vote --organization=https://dev.azure.com/acme --id=7 --vote={vote} --output json"
+            )]
+        );
+    }
+}

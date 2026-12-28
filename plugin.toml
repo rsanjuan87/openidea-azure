@@ -60,3 +60,30 @@ menu = "viewItem.context"
 view = "pull-requests"
 command = "checkout"
 when = "viewItemKind == pr"
+
+[[contributes.commands]]
+id = "create"
+title = "Azure Repos: New Pull Request"
+category = "Azure Repos"
+
+[[contributes.commands]]
+id = "approve"
+title = "Azure Repos: Approve Pull Request"
+category = "Azure Repos"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "pull-requests"
+command = "approve"
+when = "viewItemKind == pr"
+
+[[contributes.commands]]
+id = "reject"
+title = "Azure Repos: Reject Pull Request"
+category = "Azure Repos"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "pull-requests"
+command = "reject"
+when = "viewItemKind == pr"
