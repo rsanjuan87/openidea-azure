@@ -16,17 +16,20 @@ Cada fase se instala y se prueba por separado, con su propio plan. Se hacen en e
 ### 0. Comprobar la base
 La versión actual, dentro de OpenIDEA y contra una organización real, incluido un remoto SSH.
 
-### 1. Checkout de todo
-| Desde | Qué hace |
-| --- | --- |
-| Pull request | rama de origen (ya existe) |
-| Rama del repositorio | crea o avanza la rama local |
-| Commit o etiqueta | checkout separado (detached), avisando |
-| Work item | su rama vinculada; si no hay, crea una `<id>-<titulo>` desde la rama elegida |
-| Ejecución de pipeline | el commit que se ejecutó |
-| Repositorio no clonado | clonar (ya existe) |
+### 1. Lista de PR con panel de detalle y checkout
+Ventana inferior en dos columnas, como página web del plugin (el panel de detalle nativo solo
+admite texto plano, sin iconos ni botones).
 
-Nunca se fuerza: con cambios locales en conflicto, se muestra el error de git y no se toca nada.
+- **Lista:** búsqueda y filtros (activos, míos, para revisar, completados). Cada PR con icono de
+  estado (abierto, borrador, completado, abandonado) y marcas de conflictos, comprobaciones
+  fallidas o pendientes, y votos.
+- **Detalle:** título, ramas, autor; estado de merge (con o sin conflictos); comprobaciones de
+  política; revisores con su voto; work items; descripción. Botones: checkout, ver cambios,
+  aprobar, rechazar, abrir en el navegador, copiar enlace.
+- **Iconos:** dibujados para el plugin, con los colores del tema y texto alternativo.
+- **Checkout** desde cada PR (botón en la lista y en el detalle, y menú). Nunca se fuerza.
+- El checkout desde ramas, commits, work items y ejecuciones llega con la fase que muestre cada
+  elemento (ramas en esta; work items en la 4; ejecuciones en la 3).
 
 ### 2. Pull requests completos
 Filtros (míos, para revisar, estado); detalle con comprobaciones, revisores y motivo de bloqueo;
