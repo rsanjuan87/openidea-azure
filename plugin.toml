@@ -1,0 +1,11 @@
+id = "rsanjuan87.azure-repos"
+name = "Azure Repos"
+version = "0.1.0"
+description = "Clone Azure DevOps repositories and work with their pull requests."
+categories = ["vcs"]
+engines.openidea = "^1.24"
+wasm = "dist/plugin.wasm"
+activation = ["on-command:*", "on-view:*"]
+
+[capabilities]
+required = ["process:az", "process:git", "vcs.read", "vcs.write", "project.read"]
