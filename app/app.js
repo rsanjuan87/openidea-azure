@@ -381,19 +381,32 @@ addEventListener("pointerdown", (event) => {
 addEventListener("resize", () => closeMenu());
 addEventListener("blur", () => closeMenu());
 
-// The list's width, dragged or moved with the arrow keys.
-const resize = (width) => {
-  const bounded = Math.min(Math.max(width, 160), document.body.clientWidth - 200);
-  document.documentElement.style.setProperty("--list-width", `${bounded}px`);
+// The list's share of the panel, dragged or moved with the arrow keys. It is
+// measured across the panel, or down it when the panel is docked at a side.
+const stacked = matchMedia("(orientation: portrait)");
+const orientSplitter = () => $("splitter").setAttribute("aria-orientation", stacked.matches ? "horizontal" : "vertical");
+stacked.addEventListener("change", orientSplitter);
+orientSplitter();
+const extent = () => {
+  const box = document.querySelector("main").getBoundingClientRect();
+  return stacked.matches ? { start: box.top, size: box.height } : { start: box.left, size: box.width };
+};
+const resize = (pixels) => {
+  const share = Math.min(Math.max(pixels / extent().size, 0.15), 0.85);
+  document.documentElement.style.setProperty("--split", `${share * 100}%`);
 };
 $("splitter").onpointerdown = (down) => {
   $("splitter").setPointerCapture(down.pointerId);
-  $("splitter").onpointermove = (move) => resize(move.clientX);
+  $("splitter").onpointermove = (move) => resize((stacked.matches ? move.clientY : move.clientX) - extent().start);
   $("splitter").onpointerup = () => ($("splitter").onpointermove = null);
 };
 $("splitter").onkeydown = (event) => {
-  const step = { ArrowLeft: -24, ArrowRight: 24 }[event.key];
-  if (step) resize($("list").offsetWidth + step);
+  const keys = stacked.matches ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"];
+  const step = [-24, 24][keys.indexOf(event.key)];
+  if (!step) return;
+  event.preventDefault();
+  const list = $("list").getBoundingClientRect();
+  resize((stacked.matches ? list.height : list.width) + step);
 };
 
 openidea.onMessage((text) => {

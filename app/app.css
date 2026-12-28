@@ -19,7 +19,7 @@ header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; pad
 #filters button[aria-pressed="true"] { background: var(--openidea-bg-selected); }
 #filters button { color: var(--openidea-fg-muted); }
 #filters button[aria-pressed="true"] { color: var(--openidea-fg); }
-#search { flex: 1; min-width: 120px; height: var(--openidea-h-field); padding: 0 8px;
+#search { flex: 1; min-width: 8em; height: var(--openidea-h-field); padding: 0 8px;
   background: var(--openidea-bg-input); border: 1px solid var(--openidea-border);
   border-radius: var(--openidea-radius-control); }
 #busy { height: 2px; background: var(--openidea-accent); animation: pulse 1s ease-in-out infinite alternate; }
@@ -32,9 +32,10 @@ header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; pad
 .command button, .actions button { border-color: var(--openidea-border); }
 
 main { flex: 1; display: flex; min-height: 0; border-top: 1px solid var(--openidea-border); }
-#list { width: var(--list-width, 38%); min-width: 160px; overflow: auto; padding: 4px; flex: none; }
-#splitter { width: 4px; flex: none; cursor: col-resize; border-left: 1px solid var(--openidea-border); }
-#detail { flex: 1; min-width: 0; overflow: auto; padding: 8px 12px; }
+/* The panes share the panel by proportion, along its longer side. */
+#list { flex: 0 0 var(--split, 40%); min-width: 0; min-height: 0; overflow: auto; padding: 4px; }
+#splitter { flex: 0 0 4px; cursor: col-resize; touch-action: none; border-left: 1px solid var(--openidea-border); }
+#detail { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 8px 12px; }
 
 .row { display: flex; gap: 8px; align-items: center; padding: 6px; cursor: pointer;
   border-radius: var(--openidea-radius-control); }
@@ -52,12 +53,12 @@ main { flex: 1; display: flex; min-height: 0; border-top: 1px solid var(--openid
 .badge svg { width: 12px; height: 12px; }
 .marks { display: flex; gap: 4px; flex: none; }
 
-main.boarding:not(.open) #list { flex: 1; width: auto; height: auto; }
+main.boarding:not(.open) #list { flex: 1; }
 main.boarding:not(.open) :is(#splitter, #detail) { display: none; }
-main.boarding.open #list { width: var(--list-width, 62%); }
+main.boarding.open #list { flex-basis: var(--split, 60%); }
 .close { float: right; font-size: 1.3em; line-height: 1; }
 .board { display: flex; gap: 8px; min-height: 100%; }
-.column { flex: 1; min-width: 160px; }
+.column { flex: 1; min-width: 12em; }
 .column h3 { margin: 4px 6px; }
 .column.over { background: var(--openidea-bg-hover); }
 .column .row { border: 1px solid var(--openidea-border); margin-bottom: 4px; }
@@ -86,12 +87,12 @@ h3 { display: flex; gap: 6px; align-items: center; margin: 18px 0 6px; padding-b
 .reply .avatar { width: 20px; height: 20px; font-size: 0.7em; }
 .links { display: flex; gap: 4px; margin-top: 2px; }
 .links button { padding: 0 4px; color: var(--openidea-link); }
-.account { display: inline-flex; gap: 6px; align-items: center; max-width: 220px; }
+.account { display: inline-flex; gap: 6px; align-items: center; max-width: 14em; }
 .account .avatar { width: 20px; height: 20px; font-size: 0.7em; }
 .account > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 pre { margin: 0; white-space: pre-wrap; user-select: text; font-family: var(--openidea-font-ui); }
 .menu-button { display: inline-flex; gap: 2px; align-items: center; }
-.menu { position: fixed; z-index: 1; display: flex; flex-direction: column; min-width: 180px;
+.menu { position: fixed; z-index: 1; display: flex; flex-direction: column; min-width: 12em;
   max-height: calc(100% - 8px); overflow: auto; padding: 4px; background: var(--openidea-bg-elevated);
   border: 1px solid var(--openidea-border); border-radius: var(--openidea-radius-control);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3); }
@@ -106,10 +107,11 @@ pre { margin: 0; white-space: pre-wrap; user-select: text; font-family: var(--op
 .pr-completed, .auto, .comment, .work-item, .branch, .tag, .commit, .pipeline { color: var(--openidea-info); }
 .pr-draft, .none, .canceled { color: var(--openidea-fg-muted); }
 
-@media (max-width: 560px) {
+/* Docked at a side the panel is taller than wide: the detail goes below. */
+@media (orientation: portrait) {
   main { flex-direction: column; }
-  #list { width: auto; height: 45%; }
-  #splitter { display: none; }
-  #detail { border-top: 1px solid var(--openidea-border); }
+  #splitter { cursor: row-resize; border-left: 0; border-top: 1px solid var(--openidea-border); }
+  .board { flex-direction: column; min-height: 0; }
+  .column { flex: none; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #busy { animation: none; } }
