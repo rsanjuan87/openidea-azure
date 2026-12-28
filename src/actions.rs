@@ -69,7 +69,27 @@ fn repository_root(repo: Option<&AzureRepo>, project: &Project) -> Result<String
 /// Switches to the pull request's branch with git itself: `az repos pr checkout`
 /// reports success even when git fails, and then pulls into the current branch.
 pub fn checkout(pr: &PullRequest, ctx: &Invocation) {
-    checkout_branch(&pr.source, ctx);
+    let (Some(url), Some(project)) = (&pr.fork, ctx.project()) else {
+        return checkout_branch(&pr.source, ctx);
+    };
+    let branch = format!("pr-{}", pr.id);
+    report_checkout(switch_to_fork(url, &pr.source, &branch, &project), &branch);
+}
+
+/// A fork's branch is fetched from the fork: its name may also exist here.
+fn switch_to_fork(url: &str, source: &str, branch: &str, project: &Project) -> Result<(), String> {
+    if !url.starts_with("https://") && !url.starts_with("git@") {
+        return Err(format!("{} {url}", i18n::t("bad-branch")));
+    }
+    az::git(project, &["fetch", url, &format!("refs/heads/{source}")])?;
+    let local = format!("refs/heads/{branch}");
+    if az::git(project, &["rev-parse", "--verify", "--quiet", &local]).is_ok() {
+        az::git(project, &["switch", branch])?;
+        az::git(project, &["merge", "--ff-only", "FETCH_HEAD"])?;
+    } else {
+        az::git(project, &["switch", "-c", branch, "FETCH_HEAD"])?;
+    }
+    Ok(())
 }
 
 /// Stops at the first git command that fails; nothing is forced.
@@ -105,7 +125,7 @@ pub fn checkout_branch(branch: &str, ctx: &Invocation) {
 
 /// Checks out a commit or a tag, detached: asked first, since new commits there
 /// belong to no branch.
-pub fn checkout_detached(what: &str, tag: bool, ctx: &Invocation) {
+pub fn checkout_detached(what: &str, tag: bool, from: Option<&str>, ctx: &Invocation) {
     let Some(project) = ctx.project() else { return };
     if what.starts_with('-') {
         return warn(&format!("{} {what}", i18n::t("bad-branch")));
@@ -120,7 +140,9 @@ pub fn checkout_detached(what: &str, tag: bool, ctx: &Invocation) {
         } else {
             // A commit may only be known to the server so far.
             if az::git(&project, &["cat-file", "-e", &format!("{what}^{{commit}}")]).is_err() {
-                az::git(&project, &["fetch", &remote])?;
+                let mut fetch = vec!["fetch", &remote];
+                fetch.extend(from.filter(|r| r.starts_with("refs/")));
+                az::git(&project, &fetch)?;
             }
             az::git(&project, &["switch", "--detach", what])?;
         }

@@ -157,7 +157,7 @@ pub fn act(
     let id = request.id;
     match request.action {
         "checkout" if filter == "branches" => actions::checkout_branch(id, ctx),
-        "checkout" => actions::checkout_detached(id, filter == "tags", ctx),
+        "checkout" => actions::checkout_detached(id, filter == "tags", None, ctx),
         "copy-name" => fix::copy_text(id),
         action => {
             link(action, &web_url(scope, filter, id));

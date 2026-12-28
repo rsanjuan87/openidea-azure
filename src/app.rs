@@ -6,7 +6,7 @@ use crate::panel::Panel;
 use crate::scope::Scope;
 use crate::{az, boards, code, i18n, pipelines, prs};
 use openidea_plugin::{Invocation, NotificationLevel, host};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 pub const VIEW: &str = "devops";
@@ -20,6 +20,29 @@ struct Message {
     id: String,
     action: String,
     value: String,
+    /// The `context` of the state the page is showing.
+    context: Option<Context>,
+}
+
+/// What a posted state shows: it comes back with every message of the page,
+/// because one instance serves every window and is dropped when idle.
+#[derive(Deserialize, Serialize, Default, Clone)]
+struct Context {
+    tab: String,
+    filter: String,
+    scope: String,
+}
+
+/// The project, organization and repository a state was loaded for.
+fn scope_key(ctx: &Invocation) -> String {
+    let root = ctx.project().and_then(|p| p.root().ok()).unwrap_or_default();
+    Scope::of(ctx).map_or_else(
+        || root.clone(),
+        |s| {
+            let repo = s.repo.map(|r| r.repository).unwrap_or_default();
+            format!("{root}|{}|{}|{repo}", s.organization, s.name)
+        },
+    )
 }
 
 /// What to reload after an action.
@@ -62,6 +85,8 @@ pub struct App {
     selected: Option<String>,
     detail: Option<Detail>,
     message: Option<String>,
+    /// The scope the list was loaded for.
+    scope: String,
     /// The columns when the list is a board.
     board: Option<Vec<String>>,
     fixes: Vec<Fix>,
@@ -85,6 +110,11 @@ impl App {
         let Ok(message) = serde_json::from_str::<Message>(message) else {
             return;
         };
+        if let Some(context) = &message.context
+            && !self.restore(context, panel, ctx)
+        {
+            return self.post();
+        }
         match message.op.as_str() {
             "ready" | "refresh" => self.load(panel, ctx),
             "tab" => {
@@ -109,7 +139,17 @@ impl App {
             }
             "do" => {
                 if let Some(fix) = Fix::from_id(&message.action) {
-                    return fix.run();
+                    fix.run();
+                    return self.post();
+                }
+                // Only what the list holds can be acted on.
+                if !message.id.is_empty() && !self.items.iter().any(|i| i.id == message.id) {
+                    return self.post();
+                }
+                // A log is added to the detail of its own run.
+                if message.action == "log" && self.selected.as_deref() != Some(&message.id) {
+                    self.selected = Some(message.id.clone());
+                    self.load_detail(panel, ctx);
                 }
                 match self.act(&message, panel, ctx) {
                     After::Stay => {}
@@ -128,6 +168,26 @@ impl App {
         self.post();
     }
 
+    /// Puts back what the page shows. False when it showed another project or
+    /// repository: the list is then loaded anew and the message dropped.
+    fn restore(&mut self, context: &Context, panel: &mut Panel, ctx: &Invocation) -> bool {
+        let Some(tab) = TABS.iter().position(|t| *t == context.tab) else { return true };
+        let scope = scope_key(ctx);
+        let same = self.tab == tab && self.filters[tab] == context.filter && self.scope == context.scope;
+        self.tab = tab;
+        self.filters[tab] = context.filter.clone();
+        if context.scope != scope {
+            self.selected = None;
+            self.load(panel, ctx);
+            return false;
+        }
+        if !same || self.scope != scope {
+            self.selected = None;
+            self.load(panel, ctx);
+        }
+        true
+    }
+
     fn fail(&mut self, problem: Problem) {
         self.items.clear();
         self.detail = None;
@@ -137,6 +197,7 @@ impl App {
 
     fn load(&mut self, panel: &mut Panel, ctx: &Invocation) {
         self.message = None;
+        self.scope = scope_key(ctx);
         self.fixes.clear();
         self.board = None;
         let tab = self.tab();
@@ -246,7 +307,13 @@ impl App {
             "boards" => vec![json!({ "id": "create", "label": i18n::t("new-work-item") })],
             _ => Vec::new(),
         };
+        let context = Context {
+            tab: self.tab().to_owned(),
+            filter: self.filters[self.tab].clone(),
+            scope: self.scope.clone(),
+        };
         let state = json!({
+            "context": context,
             "tabs": TABS.iter().map(|id| json!({
                 "id": id, "label": i18n::t(&format!("tab-{id}")), "active": *id == self.tab(),
             })).collect::<Vec<_>>(),

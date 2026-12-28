@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const send = (message) => {
   if (message.op !== "copy") $("busy").hidden = false;
-  openidea.postMessage(JSON.stringify(message));
+  openidea.postMessage(JSON.stringify(state.context ? { ...message, context: state.context } : message));
 };
 
 const circle = (x, y, r = 2) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
@@ -132,6 +132,7 @@ function drawList() {
       };
       return column;
     });
+    list.removeAttribute("role");
     list.replaceChildren(el("div", { className: "board" }, ...columns));
   } else {
     list.setAttribute("role", "listbox");

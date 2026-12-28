@@ -255,7 +255,8 @@ pub fn act(
     match request.action {
         "checkout" => {
             let run = show(scope, id)?;
-            actions::checkout_detached(text(&run["sourceVersion"]), false, ctx);
+            let from = Some(text(&run["sourceBranch"])).filter(|r| r.starts_with("refs/pull/"));
+            actions::checkout_detached(text(&run["sourceVersion"]), false, from, ctx);
         }
         "rerun" => {
             let run = show(scope, id)?;

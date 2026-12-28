@@ -1,13 +1,13 @@
 //! The pull request tab.
 
 use crate::app::{After, Problem, Request};
-use crate::az::{AzError, PullRequest};
+use crate::az::{self, AzError, PullRequest};
 use crate::model::{Action, Detail, Item, Mark, Row};
 use crate::panel::Panel;
 use crate::scope::Scope;
 use crate::util::{array, ask, confirm, link};
-use crate::{actions, i18n};
-use openidea_plugin::{Invocation, PickItem, host};
+use crate::{TITLE, actions, i18n};
+use openidea_plugin::{Invocation, NotificationLevel, PickItem, host};
 use serde_json::{Value, json};
 
 fn state(pr: &PullRequest) -> Mark {
@@ -83,9 +83,10 @@ fn route<'a>(scope: &'a Scope, pr: &'a PullRequest, id: &'a str) -> [(&'a str, &
 }
 
 pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detail>, AzError> {
-    let Some(pr) = panel.find(Some(id)).cloned() else {
+    let Some(mut pr) = panel.find(Some(id)).cloned() else {
         return Ok(None);
     };
+    pr.description = whole_description(scope, pr.id)?;
     let org = scope.org();
     let id_arg = format!("--id={}", pr.id);
     let mut detail = Detail {
@@ -169,6 +170,28 @@ pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detai
         pr.description.clone().unwrap_or_default(),
     );
     Ok(Some(detail))
+}
+
+/// The list cuts descriptions at 400 characters; one pull request has it all.
+fn whole_description(scope: &Scope, id: u64) -> Result<Option<String>, AzError> {
+    let args = ["repos", "pr", "show", &scope.org(), &format!("--id={id}")];
+    Ok(az::pull_request(&args, scope.project.as_ref())?.description)
+}
+
+/// What completing will do, shown before it is done.
+pub fn completion_summary(about: &str, target: &str, squash: bool, delete: bool, reason: Option<&str>) -> String {
+    let answer = |yes: bool| i18n::t(if yes { "yes" } else { "no" }).to_lowercase();
+    let mut summary = format!(
+        "{about}\n→ {target}\n{}: {}\n{}: {}",
+        i18n::t("sum-squash"),
+        answer(squash),
+        i18n::t("sum-delete"),
+        answer(delete)
+    );
+    if let Some(reason) = reason {
+        summary.push_str(&format!("\n{}: {reason}", i18n::t("sum-bypass")));
+    }
+    summary
 }
 
 /// Starts a comment thread on a listed pull request.
@@ -267,8 +290,8 @@ fn actions_of(pr: &PullRequest) -> Vec<Action> {
 /// Yes or no, or `None` when dismissed.
 fn choose(key: &str) -> Option<bool> {
     let choices = [
-        PickItem::new("yes", i18n::t("yes")),
         PickItem::new("no", i18n::t("no")),
+        PickItem::new("yes", i18n::t("yes")),
     ];
     host::pick(i18n::t(key), &choices)
         .ok()
@@ -317,15 +340,9 @@ pub fn act(
         let Some(value) = ask(key, None) else {
             return Ok(After::Stay);
         };
-        scope.json(&[
-            "repos",
-            "pr",
-            kind,
-            "add",
-            &org,
-            &id,
-            &format!("{flag}={value}"),
-        ])?;
+        let mut args = vec!["repos", "pr", kind, "add", &org, &id, flag];
+        args.extend(value.split_whitespace().filter(|v| !v.starts_with('-')));
+        scope.json(&args)?;
         Ok(After::List)
     };
     let route = route(scope, &pr, &number);
@@ -360,7 +377,8 @@ pub fn act(
             else {
                 return Ok(After::Stay);
             };
-            if !confirm("confirm-complete", &about) {
+            let summary = completion_summary(&about, &pr.target, squash, delete, reason.as_deref());
+            if !confirm("confirm-complete", &summary) {
                 return Ok(After::Stay);
             }
             let mut flags = vec![
@@ -381,7 +399,13 @@ pub fn act(
             return update(&[format!("--title={title}")]);
         }
         "edit-description" => {
-            let current = pr.description.as_deref();
+            let whole = whole_description(scope, pr.id)?;
+            let current = whole.as_deref();
+            // The editor is filled with at most 4096 bytes: saving would cut the rest.
+            if current.is_some_and(|text| text.len() > 4096) {
+                host::notify(NotificationLevel::Warning, TITLE, i18n::t("too-long"));
+                return Ok(After::Stay);
+            }
             let Some(text) = host::input_multiline(i18n::t("ask-description"), current)
                 .ok()
                 .flatten()

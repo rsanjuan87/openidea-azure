@@ -87,14 +87,31 @@ fn show(scope: &Scope, id: &str) -> Result<Value, AzError> {
     ])
 }
 
-/// The branch a work item is linked to, from its `vstfs:///Git/Ref/...` link.
-fn linked_branch(work: &Value) -> Option<String> {
-    array(&work["relations"]).iter().find_map(|relation| {
-        let url = text(&relation["url"]).strip_prefix("vstfs:///Git/Ref/")?;
-        let reference = decode(url);
-        let mut parts = reference.splitn(3, '/');
-        parts.nth(2)?.strip_prefix("GB").map(str::to_owned)
-    })
+/// The repository and branch of each `vstfs:///Git/Ref/...` link of a work item.
+fn linked_branches(work: &Value) -> Vec<(String, String)> {
+    array(&work["relations"])
+        .iter()
+        .filter_map(|relation| {
+            let url = text(&relation["url"]).strip_prefix("vstfs:///Git/Ref/")?;
+            let reference = decode(url);
+            let mut parts = reference.splitn(3, '/');
+            let (_, repository, branch) = (parts.next()?, parts.next()?, parts.next()?);
+            Some((repository.to_owned(), branch.strip_prefix("GB")?.to_owned()))
+        })
+        .collect()
+}
+
+/// The linked branch of this window's repository.
+fn linked_here(scope: &Scope, work: &Value) -> Result<Option<String>, AzError> {
+    let links = linked_branches(work);
+    let Some(repo) = scope.repo.as_ref().filter(|_| !links.is_empty()) else {
+        return Ok(None);
+    };
+    let project = format!("--project={}", repo.project);
+    let repository = format!("--repository={}", repo.repository);
+    let shown = scope.json(&["repos", "show", &scope.org(), &project, &repository])?;
+    let id = text(&shown["id"]);
+    Ok(links.into_iter().find(|(r, _)| id.is_empty() || r.eq_ignore_ascii_case(id)).map(|(_, branch)| branch))
 }
 
 /// `12-fix-login` for work item 12, "Fix Login!".
@@ -133,30 +150,24 @@ pub fn detail(scope: &Scope, id: &str) -> Result<Detail, AzError> {
             .collect(),
         ..Default::default()
     };
-    if let Some(branch) = linked_branch(&work) {
-        detail.rows(i18n::t("sec-branch"), vec![Row::new(branch).icon("branch")]);
-    }
+    let branches = linked_branches(&work).into_iter().map(|(_, b)| Row::new(b).icon("branch")).collect();
+    detail.rows(i18n::t("sec-branch"), branches);
     detail.text(
         i18n::t("sec-description"),
         plain(text(&work["fields"]["System.Description"])),
     );
     let route = [("project", scope.name.as_str()), ("workItemId", id)];
     let answer = scope.invoke("wit", "comments", &route, &[], None);
-    let comments = answer
-        .as_ref()
-        .map(|a| array(&a["comments"]))
-        .unwrap_or_default();
-    let rows = comments
-        .iter()
-        .map(|c| {
-            Row::new(format!(
-                "{}: {}",
-                text(&c["createdBy"]["displayName"]),
-                plain(text(&c["text"]))
-            ))
-            .icon("comment")
-        })
-        .collect();
+    let rows = match &answer {
+        Ok(answer) => array(&answer["comments"])
+            .iter()
+            .map(|c| {
+                let author = text(&c["createdBy"]["displayName"]);
+                Row::new(format!("{author}: {}", plain(text(&c["text"])))).icon("comment")
+            })
+            .collect(),
+        Err(error) => vec![Row::new(i18n::explain(error)).icon("fail")],
+    };
     detail.rows(i18n::t("sec-comments"), rows);
     Ok(detail)
 }
@@ -208,7 +219,7 @@ pub fn act(scope: &Scope, request: &Request, ctx: &Invocation) -> Result<After, 
         "move" => return update(scope, id, &format!("--state={}", request.value)),
         "checkout" => {
             let work = show(scope, id)?;
-            if let Some(branch) = linked_branch(&work) {
+            if let Some(branch) = linked_here(scope, &work)? {
                 actions::checkout_branch(&branch, ctx);
             } else {
                 let suggested = branch_name(id, text(&work["fields"]["System.Title"]));

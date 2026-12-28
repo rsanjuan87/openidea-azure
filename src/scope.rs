@@ -6,6 +6,9 @@ use crate::remote::{self, AzureRepo};
 use openidea_plugin::{Invocation, Project};
 use serde_json::Value;
 
+/// Resources Azure DevOps only serves as a preview API.
+const PREVIEW: [&str; 3] = ["comments", "resultsummarybybuild", "approvals"];
+
 pub struct Scope {
     pub project: Option<Project>,
     pub organization: String,
@@ -60,7 +63,7 @@ impl Scope {
             format!("--area={area}"),
             format!("--resource={resource}"),
             self.org(),
-            "--api-version=7.1".to_owned(),
+            format!("--api-version=7.1{}", if PREVIEW.contains(&resource) { "-preview" } else { "" }),
         ];
         for (flag, pairs) in [("--route-parameters", route), ("--query-parameters", query)] {
             if !pairs.is_empty() {
