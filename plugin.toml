@@ -22,3 +22,19 @@ category = "Azure Repos"
 id = "login"
 title = "Azure Repos: Sign In (az login)"
 category = "Azure Repos"
+
+[[contributes.commands]]
+id = "open-in-browser"
+title = "Azure Repos: Open Pull Request in Browser"
+category = "Azure Repos"
+
+[[contributes.views]]
+id = "pull-requests"
+title = "Azure Repos"
+location = "left"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "pull-requests"
+command = "open-in-browser"
+when = "viewItemKind == pr"

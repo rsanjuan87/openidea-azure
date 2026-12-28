@@ -41,6 +41,20 @@ const TEXTS: &[[&str; 4]] = &[
         "Confía en este proyecto para que el plugin pueda ejecutar az.",
         "请信任此项目，以便插件运行 az。",
     ],
+    [
+        "no-azure-remote",
+        "This project has no Azure DevOps remote.",
+        "Este proyecto no tiene un remoto de Azure DevOps.",
+        "此项目没有 Azure DevOps 远程仓库。",
+    ],
+    [
+        "no-pull-requests",
+        "No active pull requests.",
+        "No hay pull requests activos.",
+        "没有活动的拉取请求。",
+    ],
+    ["refresh", "Refresh", "Actualizar", "刷新"],
+    ["draft", "Draft", "Borrador", "草稿"],
 ];
 
 pub fn t(key: &str) -> &'static str {

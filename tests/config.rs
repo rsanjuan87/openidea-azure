@@ -41,7 +41,7 @@ fn the_remote_wins_over_settings() {
 #[test]
 fn check_connection_asks_for_the_organization_first() {
     let host = host();
-    AzureRepos
+    AzureRepos::default()
         .run_command("check-connection", &host.invocation(), None)
         .unwrap();
     assert!(host.process_runs().is_empty());
@@ -53,7 +53,7 @@ fn check_connection_lists_projects() {
     let host = host();
     host.set_setting("organization", "\"acme\"");
     host.on_process("az", |_, _| Ok(ok("{\"value\":[]}")));
-    AzureRepos
+    AzureRepos::default()
         .run_command("check-connection", &host.invocation(), None)
         .unwrap();
     assert_eq!(
@@ -87,7 +87,7 @@ fn every_error_says_what_to_do_in_every_language() {
 #[test]
 fn login_opens_a_terminal() {
     let host = host();
-    AzureRepos
+    AzureRepos::default()
         .run_command("login", &host.invocation(), None)
         .unwrap();
     assert_eq!(host.terminals().len(), 1);

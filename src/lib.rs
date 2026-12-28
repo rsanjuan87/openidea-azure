@@ -1,25 +1,34 @@
 pub mod az;
 pub mod config;
 pub mod i18n;
+pub mod panel;
 pub mod remote;
 
+use openidea_plugin::views::{View, ViewEvent, Viewport, Views};
 use openidea_plugin::{Error, Invocation, NotificationLevel, Plugin, host, register_plugin};
 
 const TITLE: &str = "Azure Repos";
 
 #[derive(Default)]
-pub struct AzureRepos;
+pub struct AzureRepos {
+    panel: panel::Panel,
+}
 
 impl Plugin for AzureRepos {
     fn run_command(
         &mut self,
         id: &str,
         ctx: &Invocation,
-        _arg: Option<&str>,
+        arg: Option<&str>,
     ) -> Result<Option<String>, Error> {
         match id {
             "check-connection" => check_connection(ctx),
             "login" => host::open_terminal("az login", "az", &["login".to_owned()])?,
+            "open-in-browser" => {
+                if let Some(pr) = self.panel.find(arg) {
+                    host::open_url(&pr.web_url)?;
+                }
+            }
             _ => return Err(Error::NotFound(id.into())),
         }
         Ok(None)
@@ -50,4 +59,25 @@ fn check_connection(ctx: &Invocation) {
     }
 }
 
-register_plugin!(AzureRepos);
+impl Views for AzureRepos {
+    fn render(
+        &mut self,
+        view: &str,
+        _viewport: Option<Viewport>,
+        ctx: &Invocation,
+    ) -> Result<View, Error> {
+        match view {
+            panel::VIEW => Ok(self.panel.show(ctx)),
+            _ => Err(Error::NotFound(view.into())),
+        }
+    }
+
+    fn handle(&mut self, view: &str, event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
+        if view == panel::VIEW {
+            self.panel.handle(event, ctx);
+        }
+        Ok(())
+    }
+}
+
+register_plugin!(AzureRepos, views);
