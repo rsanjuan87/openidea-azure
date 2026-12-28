@@ -3,8 +3,9 @@ mod common;
 use azure_repos::AzureRepos;
 use azure_repos::fix::Fix;
 use common::*;
+use openidea_plugin::Plugin;
 use openidea_plugin::mock::MockHost;
-use openidea_plugin::{Plugin, ViewEvent, Views};
+use openidea_plugin::views::{ViewEvent, Views};
 use serde_json::{Value, json};
 
 const VIEW: &str = "azure-setup";
