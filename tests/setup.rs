@@ -3,8 +3,8 @@ mod common;
 use azure_repos::AzureRepos;
 use azure_repos::fix::Fix;
 use common::*;
-use openidea_plugin::Plugin;
 use openidea_plugin::mock::MockHost;
+use openidea_plugin::{Plugin, ViewEvent, Views};
 use serde_json::{Value, json};
 
 const VIEW: &str = "azure-setup";
@@ -60,7 +60,10 @@ fn the_dialog_lists_accounts_and_nothing_else() {
 fn signing_in_from_the_dialog_opens_a_terminal() {
     let host = answering();
     let mut plugin = AzureRepos::default();
-    say(&host, &mut plugin, json!({"op":"login"}));
+    let login = json!({"op":"login"}).to_string();
+    plugin
+        .handle(VIEW, ViewEvent::Message(login), &host.invocation())
+        .unwrap();
     assert_eq!(host.terminals()[0].args, ["login", "--use-device-code"]);
 }
 
