@@ -1,23 +1,22 @@
-//! The pull request tool window.
+//! The pull requests of the list, as the page and the commands see them.
 
-use crate::az::{self, PullRequest};
+use crate::az::{self, AzError, PullRequest};
 use crate::fix::{self, Fix};
 use crate::remote::{self, AzureRepo};
 use crate::{config, i18n};
-use openidea_plugin::views::{Body, Button, TreeItem, View, ViewEvent};
-use openidea_plugin::{Invocation, host};
-
-pub const VIEW: &str = "pull-requests";
+use openidea_plugin::Invocation;
 
 #[derive(Default)]
 pub struct Panel {
     pub prs: Vec<PullRequest>,
     pub selected: Option<u64>,
+    /// `active` (default), `mine`, `review` or `completed`.
+    pub filter: String,
     /// The repository the list belongs to.
     pub repo: Option<AzureRepo>,
     /// Why there is no list, as shown to the user.
-    problem: Option<String>,
-    fixes: Vec<Fix>,
+    pub problem: Option<String>,
+    pub fixes: Vec<Fix>,
     /// The project root and repository the state was loaded for.
     loaded: Option<(Option<String>, Option<AzureRepo>)>,
 }
@@ -39,16 +38,28 @@ impl Panel {
             return self.fail(i18n::t("no-azure-remote").to_owned());
         };
         let config = config::effective(Some(repo.clone()));
-        let args = [
+        let status = if self.filter == "completed" { "completed" } else { "active" };
+        let mut args = vec![
             "repos".to_owned(),
             "pr".to_owned(),
             "list".to_owned(),
             format!("--organization={}", config.organization.unwrap_or_default()),
             format!("--project={}", repo.project),
             format!("--repository={}", repo.repository),
-            "--status=active".to_owned(),
+            format!("--status={status}"),
             "--top=100".to_owned(),
         ];
+        let person = match self.filter.as_str() {
+            "mine" => Some("--creator"),
+            "review" => Some("--reviewer"),
+            _ => None,
+        };
+        if let Some(flag) = person {
+            match az::json::<String>(&["account", "show", "--query", "user.name"], project.as_ref()) {
+                Ok(name) => args.push(format!("{flag}={name}")),
+                Err(error) => return self.fail_az(&error),
+            }
+        }
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         match az::pull_requests(&args, project.as_ref()) {
             Ok(mut prs) => {
@@ -58,11 +69,13 @@ impl Panel {
                 self.prs = prs;
                 self.problem = None;
             }
-            Err(error) => {
-                self.fixes = fix::for_error(&error);
-                self.fail(i18n::explain(&error));
-            }
+            Err(error) => self.fail_az(&error),
         }
+    }
+
+    fn fail_az(&mut self, error: &AzError) {
+        self.fixes = fix::for_error(error);
+        self.problem = Some(i18n::explain(error));
     }
 
     fn fail(&mut self, problem: String) {
@@ -81,108 +94,15 @@ impl Panel {
         true
     }
 
-    pub fn show(&mut self, ctx: &Invocation) -> View {
-        self.ensure(ctx);
-        self.render()
-    }
-
-    pub fn render(&self) -> View {
-        let body = if let Some(problem) = &self.problem {
-            Body::Message(problem.clone())
-        } else if self.prs.is_empty() {
-            Body::Message(i18n::t("no-pull-requests").to_owned())
-        } else {
-            Body::Tree(self.items())
-        };
-        let mut view = View::new(body)
-            .button(Button::new("refresh", i18n::t("refresh")).icon("refresh"))
-            .button(
-                Button::new("create", i18n::t("create"))
-                    .icon("add")
-                    .enabled(self.repo.is_some()),
-            );
-        for fix in &self.fixes {
-            view = view
-                .button(Button::new(fix.id(), &fix.run_label()).icon("run"))
-                .button(Button::new(
-                    &format!("copy:{}", fix.id()),
-                    &fix.copy_label(),
-                ));
-        }
-        view
-    }
-
-    fn items(&self) -> Vec<TreeItem> {
-        let mut items = Vec::new();
-        for pr in &self.prs {
-            let key = format!("pr:{}", pr.id);
-            let open = self.selected == Some(pr.id);
-            let draft = if pr.draft {
-                format!("[{}] ", i18n::t("draft"))
-            } else {
-                String::new()
-            };
-            items.push(
-                TreeItem::new(&key, &format!("#{} {draft}{}", pr.id, pr.title))
-                    .detail(&format!("{} → {} · {}", pr.source, pr.target, pr.author))
-                    .expandable(open),
-            );
-            if !open {
-                continue;
-            }
-            if let Some(description) = pr.description.as_deref().filter(|d| !d.trim().is_empty()) {
-                items.push(
-                    TreeItem::new(&format!("description:{}", pr.id), description).parent(&key),
-                );
-            }
-            for (index, (reviewer, vote)) in pr.votes.iter().enumerate() {
-                let mark = match vote {
-                    v if *v > 0 => "✓",
-                    v if *v < 0 => "✗",
-                    _ => "…",
-                };
-                items.push(
-                    TreeItem::new(
-                        &format!("vote:{}:{index}", pr.id),
-                        &format!("{reviewer}: {mark}"),
-                    )
-                    .parent(&key),
-                );
-            }
-        }
-        items
-    }
-
     /// The pull request an item key such as `pr:7` names.
     pub fn find(&self, key: Option<&str>) -> Option<&PullRequest> {
         let id = match key {
-            Some(key) => key.strip_prefix("pr:")?.parse().ok()?,
+            Some(key) => key.strip_prefix("pr:").unwrap_or(key).parse().ok()?,
             None => self.selected?,
         };
         self.prs.iter().find(|pr| pr.id == id)
     }
 
-    pub fn handle(&mut self, event: ViewEvent, ctx: &Invocation) {
-        let pr = |key: &str| key.strip_prefix("pr:").and_then(|id| id.parse().ok());
-        match event {
-            ViewEvent::Button(id) if id == "refresh" => self.refresh(ctx),
-            ViewEvent::Button(id) => {
-                if let Some(fix) = id.strip_prefix("copy:").and_then(Fix::from_id) {
-                    fix.copy();
-                } else if let Some(fix) = Fix::from_id(&id) {
-                    fix.run();
-                }
-                return;
-            }
-            ViewEvent::Select(key) | ViewEvent::Expand(key) => match pr(&key) {
-                Some(id) => self.selected = Some(id),
-                None => return,
-            },
-            ViewEvent::Collapse(key) if pr(&key) == self.selected => self.selected = None,
-            _ => return,
-        }
-        host::refresh_view(VIEW);
-    }
 }
 
 fn current(ctx: &Invocation) -> (Option<String>, Option<AzureRepo>) {
@@ -194,7 +114,7 @@ fn current(ctx: &Invocation) -> (Option<String>, Option<AzureRepo>) {
     (root, remote::pick(&remotes))
 }
 
-fn web_url(repo: &AzureRepo, id: u64) -> String {
+pub fn web_url(repo: &AzureRepo, id: u64) -> String {
     let encode = |text: &str| -> String {
         text.bytes()
             .map(|b| match b {

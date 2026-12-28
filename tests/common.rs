@@ -46,3 +46,31 @@ pub fn runs(host: &MockHost, program: &str) -> Vec<String> {
         .map(|r| r.args.join(" "))
         .collect()
 }
+
+use azure_repos::AzureRepos;
+use openidea_plugin::views::{ViewEvent, Views};
+use serde_json::Value;
+
+pub const VIEW: &str = "devops";
+
+/// A project whose `origin` is the Azure repository acme/Web/api.
+pub fn azure() -> MockHost {
+    let host = host();
+    host.set_project_root(Some("/work/api"));
+    host.set_vcs_remotes(&[("origin", "https://dev.azure.com/acme/Web/_git/api")]);
+    host
+}
+
+/// Sends a message of the page and returns the page state the plugin answered.
+pub fn send(plugin: &mut AzureRepos, host: &MockHost, message: Value) -> Value {
+    plugin.handle(VIEW, ViewEvent::Message(message.to_string()), &host.invocation()).unwrap();
+    let (view, text) = host.view_messages().pop().expect("the plugin answered nothing");
+    assert_eq!(view, VIEW);
+    serde_json::from_str(&text).unwrap()
+}
+
+/// The `field` of every entry of the array `value`.
+pub fn all(value: &Value, field: &str) -> Vec<String> {
+    let entries = value.as_array().cloned().unwrap_or_default();
+    entries.iter().map(|e| e[field].as_str().unwrap_or_default().to_owned()).collect()
+}

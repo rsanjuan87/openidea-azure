@@ -1,0 +1,226 @@
+//! The tool window: its state, and what each message of the page does.
+
+use crate::fix::{self, Fix};
+use crate::model::{Detail, Item};
+use crate::panel::Panel;
+use crate::scope::Scope;
+use crate::{az, i18n, prs};
+use openidea_plugin::{Invocation, NotificationLevel, host};
+use serde::Deserialize;
+use serde_json::json;
+
+pub const VIEW: &str = "devops";
+const TABS: [&str; 4] = ["prs", "pipelines", "boards", "code"];
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Message {
+    op: String,
+    tab: String,
+    id: String,
+    action: String,
+    value: String,
+}
+
+/// What to reload after an action.
+pub enum After {
+    Stay,
+    Detail,
+    List,
+}
+
+/// What a tab shows as a list; `Err` is the message to show instead.
+pub struct Problem {
+    pub text: String,
+    pub fixes: Vec<Fix>,
+}
+
+impl From<az::AzError> for Problem {
+    fn from(error: az::AzError) -> Self {
+        Self { text: i18n::explain(&error), fixes: fix::for_error(&error) }
+    }
+}
+
+impl Problem {
+    pub fn new(text: impl Into<String>) -> Self {
+        Self { text: text.into(), fixes: Vec::new() }
+    }
+}
+
+#[derive(Default)]
+pub struct App {
+    tab: usize,
+    /// The chosen filter of each tab; empty is the first.
+    filters: [String; 4],
+    items: Vec<Item>,
+    selected: Option<String>,
+    detail: Option<Detail>,
+    message: Option<String>,
+    fixes: Vec<Fix>,
+}
+
+impl App {
+    fn tab(&self) -> &'static str {
+        TABS[self.tab]
+    }
+
+    fn filter(&self) -> &str {
+        let chosen = &self.filters[self.tab];
+        if chosen.is_empty() { filters(self.tab())[0] } else { chosen }
+    }
+
+    pub fn handle(&mut self, message: &str, panel: &mut Panel, ctx: &Invocation) {
+        let Ok(message) = serde_json::from_str::<Message>(message) else { return };
+        match message.op.as_str() {
+            "ready" | "refresh" => self.load(panel, ctx),
+            "tab" => {
+                let Some(tab) = TABS.iter().position(|t| *t == message.tab) else { return };
+                self.tab = tab;
+                self.selected = None;
+                self.load(panel, ctx);
+            }
+            "filter" => {
+                self.filters[self.tab] = message.value;
+                self.selected = None;
+                self.load(panel, ctx);
+            }
+            "select" => {
+                self.selected = Some(message.id);
+                self.load_detail(panel, ctx);
+            }
+            "do" => {
+                if let Some(fix) = Fix::from_id(&message.action) {
+                    return fix.run();
+                }
+                match self.act(&message, panel, ctx) {
+                    After::Stay => return,
+                    After::Detail => self.load_detail(panel, ctx),
+                    After::List => self.load(panel, ctx),
+                }
+            }
+            "copy" => {
+                if let Some(fix) = Fix::from_id(&message.id) {
+                    fix.copy();
+                }
+                return;
+            }
+            _ => return,
+        }
+        self.post();
+    }
+
+    fn fail(&mut self, problem: Problem) {
+        self.items.clear();
+        self.detail = None;
+        self.message = Some(problem.text);
+        self.fixes = problem.fixes;
+    }
+
+    fn load(&mut self, panel: &mut Panel, ctx: &Invocation) {
+        self.message = None;
+        self.fixes.clear();
+        let tab = self.tab();
+        let items = if tab == "prs" {
+            prs::list(panel, self.filter(), ctx)
+        } else {
+            match Scope::of(ctx) {
+                None => Err(Problem::new(i18n::t("no-organization"))),
+                Some(scope) if scope.name.is_empty() && tab != "code" => Err(Problem::new(i18n::t("no-project"))),
+                Some(scope) => self.list_of(&scope),
+            }
+        };
+        match items {
+            Ok(items) => {
+                if items.is_empty() {
+                    self.message = Some(i18n::t("nothing").to_owned());
+                }
+                self.items = items;
+            }
+            Err(problem) => return self.fail(problem),
+        }
+        match &self.selected {
+            Some(id) if self.items.iter().any(|i| &i.id == id) => self.load_detail(panel, ctx),
+            _ => {
+                self.selected = None;
+                self.detail = None;
+            }
+        }
+    }
+
+    fn list_of(&self, _scope: &Scope) -> Result<Vec<Item>, Problem> {
+        Ok(Vec::new())
+    }
+
+    fn load_detail(&mut self, panel: &mut Panel, ctx: &Invocation) {
+        self.detail = None;
+        let Some(id) = self.selected.clone() else { return };
+        let detail = match Scope::of(ctx) {
+            Some(scope) if self.tab() == "prs" => prs::detail(panel, &scope, &id),
+            _ => return,
+        };
+        match detail {
+            Ok(detail) => self.detail = detail,
+            Err(error) => az::report(&error),
+        }
+    }
+
+    fn act(&mut self, message: &Message, panel: &mut Panel, ctx: &Invocation) -> After {
+        let Some(scope) = Scope::of(ctx) else {
+            host::notify(NotificationLevel::Warning, crate::TITLE, i18n::t("no-organization"));
+            return After::Stay;
+        };
+        let request = Request { action: &message.action, id: &message.id, value: &message.value };
+        let done = match self.tab() {
+            "prs" => prs::act(panel, &scope, &request, ctx),
+            _ => Ok(After::Stay),
+        };
+        done.unwrap_or_else(|error| {
+            az::report(&error);
+            After::Stay
+        })
+    }
+
+    fn post(&self) {
+        let active = self.filter();
+        let toolbar = match self.tab() {
+            "prs" => vec![json!({ "id": "create", "label": i18n::t("create") })],
+            _ => Vec::new(),
+        };
+        let state = json!({
+            "tabs": TABS.iter().map(|id| json!({
+                "id": id, "label": i18n::t(&format!("tab-{id}")), "active": *id == self.tab(),
+            })).collect::<Vec<_>>(),
+            "filters": filters(self.tab()).iter().map(|id| json!({
+                "id": id, "label": i18n::t(&format!("filter-{id}")), "active": *id == active,
+            })).collect::<Vec<_>>(),
+            "toolbar": toolbar,
+            "message": self.message,
+            "commands": self.fixes.iter().map(|fix| json!({
+                "id": fix.id(), "line": fix.line(), "copy": i18n::t("copy"), "run": i18n::t("run"),
+            })).collect::<Vec<_>>(),
+            "items": self.items,
+            "selected": self.selected,
+            "detail": self.detail,
+            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh") },
+        });
+        if let Err(error) = host::post_view_message(VIEW, &state.to_string()) {
+            host::notify(NotificationLevel::Error, crate::TITLE, &error.to_string());
+        }
+    }
+}
+
+/// An action of the page on an item.
+pub struct Request<'a> {
+    pub action: &'a str,
+    pub id: &'a str,
+    pub value: &'a str,
+}
+
+fn filters(tab: &str) -> &'static [&'static str] {
+    match tab {
+        "prs" => &["active", "mine", "review", "completed"],
+        "pipelines" => &["runs", "definitions"],
+        "boards" => &["assigned", "recent", "board"],
+        _ => &["branches", "tags", "commits"],
+    }
+}

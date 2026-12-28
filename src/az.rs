@@ -25,6 +25,12 @@ pub struct PullRequest {
     pub target: String,
     pub author: String,
     pub draft: bool,
+    /// `active`, `completed` or `abandoned`.
+    pub status: String,
+    /// `succeeded`, `conflicts`, `rejectedByPolicy`, `queued`...
+    pub merge_status: String,
+    pub auto_complete: bool,
+    pub repository_id: String,
     pub description: Option<String>,
     pub source_commit: Option<String>,
     pub target_commit: Option<String>,
@@ -103,6 +109,10 @@ const ENV: [(&str, &str); 2] = [
 
 /// Runs `az` with `args` where the project is (the server of a remote one).
 pub fn run(args: &[&str], project: Option<&Project>) -> Result<String, AzError> {
+    run_with_input(args, project, None)
+}
+
+fn run_with_input(args: &[&str], project: Option<&Project>, stdin: Option<&str>) -> Result<String, AzError> {
     let _task = task();
     let mut env = ENV.to_vec();
     let out = loop {
@@ -110,7 +120,7 @@ pub fn run(args: &[&str], project: Option<&Project>) -> Result<String, AzError> 
         for (name, value) in &env {
             command = command.env(name, value);
         }
-        match host::run_command(&command, project, None) {
+        match host::run_command(&command, project, stdin) {
             Ok(out) => break out,
             Err(error) => {
                 // The host refuses a variable the shell already exports: keep the shell's.
@@ -152,16 +162,25 @@ pub fn git(project: &Project, args: &[&str]) -> Result<String, String> {
 }
 
 pub fn json<T: DeserializeOwned>(args: &[&str], project: Option<&Project>) -> Result<T, AzError> {
+    json_with_input(args, project, None)
+}
+
+pub fn json_with_input<T: DeserializeOwned>(
+    args: &[&str],
+    project: Option<&Project>,
+    stdin: Option<&str>,
+) -> Result<T, AzError> {
     let mut args = args.to_vec();
     args.extend(["--output", "json"]);
-    let out = run(&args, project)?;
+    let out = run_with_input(&args, project, stdin)?;
     // Anything `az` says before the document (notices) is skipped.
     let start = out
-        .match_indices(['{', '['])
+        .match_indices(['{', '[', '"'])
         .map(|(i, _)| i)
         .find(|&i| i == 0 || out[..i].ends_with('\n'))
         .unwrap_or(0);
-    serde_json::from_str(&out[start..]).map_err(|e| AzError::Failed(format!("az: {e}")))
+    let document = out[start..].trim();
+    serde_json::from_str(if document.is_empty() { "null" } else { document }).map_err(|e| AzError::Failed(format!("az: {e}")))
 }
 
 #[derive(Deserialize)]
@@ -175,6 +194,12 @@ struct RawPullRequest {
     #[serde(default)]
     is_draft: Option<bool>,
     description: Option<String>,
+    #[serde(default)]
+    status: Option<String>,
+    #[serde(default)]
+    merge_status: Option<String>,
+    #[serde(default)]
+    auto_complete_set_by: Option<serde_json::Value>,
     last_merge_source_commit: Option<RawCommit>,
     last_merge_target_commit: Option<RawCommit>,
     #[serde(default)]
@@ -206,6 +231,7 @@ struct RawReviewer {
 #[serde(rename_all = "camelCase")]
 struct RawRepository {
     web_url: Option<String>,
+    id: Option<String>,
 }
 
 impl From<RawPullRequest> for PullRequest {
@@ -228,6 +254,10 @@ impl From<RawPullRequest> for PullRequest {
             target: branch(raw.target_ref_name),
             author: raw.created_by.display_name,
             draft: raw.is_draft.unwrap_or(false),
+            status: raw.status.unwrap_or_else(|| "active".to_owned()),
+            merge_status: raw.merge_status.unwrap_or_default(),
+            auto_complete: raw.auto_complete_set_by.is_some_and(|v| !v.is_null()),
+            repository_id: repository.id.unwrap_or_default(),
             description: raw.description,
             source_commit: raw.last_merge_source_commit.map(|c| c.commit_id),
             target_commit: raw.last_merge_target_commit.map(|c| c.commit_id),
@@ -248,4 +278,9 @@ pub fn pull_requests(
 ) -> Result<Vec<PullRequest>, AzError> {
     let raw: Vec<RawPullRequest> = json(args, project)?;
     Ok(raw.into_iter().map(PullRequest::from).collect())
+}
+
+/// One pull request, as `az repos pr show` prints it.
+pub fn pull_request(args: &[&str], project: Option<&Project>) -> Result<PullRequest, AzError> {
+    json::<RawPullRequest>(args, project).map(PullRequest::from)
 }

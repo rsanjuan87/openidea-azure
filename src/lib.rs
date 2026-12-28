@@ -1,5 +1,9 @@
 pub mod actions;
+pub mod app;
 pub mod az;
+pub mod scope;
+pub mod prs;
+pub mod model;
 pub mod clone;
 pub mod config;
 pub mod fix;
@@ -15,6 +19,7 @@ const TITLE: &str = "Azure Repos";
 
 #[derive(Default)]
 pub struct AzureRepos {
+    app: app::App,
     panel: panel::Panel,
 }
 
@@ -61,9 +66,7 @@ impl AzureRepos {
         ctx: &Invocation,
         arg: Option<&str>,
     ) -> Result<(), Error> {
-        if self.panel.ensure(ctx) {
-            host::refresh_view(panel::VIEW);
-        }
+        self.panel.ensure(ctx);
         let Some(pr) = self.panel.find(arg).cloned() else {
             host::notify(NotificationLevel::Warning, TITLE, i18n::t("select-pr"));
             return Ok(());
@@ -74,7 +77,7 @@ impl AzureRepos {
             "show-changes" => actions::show_changes(&pr, repo.as_ref(), ctx),
             "checkout" => actions::checkout(&pr, ctx),
             _ => {
-                if actions::vote(&pr, id == "approve", repo.as_ref(), ctx) {
+                if actions::vote(&pr, id, repo.as_ref(), ctx) {
                     self.reload(ctx);
                 }
             }
@@ -84,7 +87,6 @@ impl AzureRepos {
 
     fn reload(&mut self, ctx: &Invocation) {
         self.panel.refresh(ctx);
-        host::refresh_view(panel::VIEW);
     }
 }
 
@@ -119,33 +121,16 @@ fn check_connection(ctx: &Invocation) {
 }
 
 impl Views for AzureRepos {
-    fn render(
-        &mut self,
-        view: &str,
-        _viewport: Option<Viewport>,
-        ctx: &Invocation,
-    ) -> Result<View, Error> {
-        match view {
-            panel::VIEW => Ok(self.panel.show(ctx)),
-            _ => Err(Error::NotFound(view.into())),
-        }
+    fn render(&mut self, view: &str, _viewport: Option<Viewport>, _ctx: &Invocation) -> Result<View, Error> {
+        Err(Error::NotFound(view.into()))
     }
 
     fn handle(&mut self, view: &str, event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
-        if view == clone::VIEW
-            && let ViewEvent::Message(message) = &event
-        {
-            clone::handle_message(message);
-            return Ok(());
-        }
-        if view == panel::VIEW {
-            if event == ViewEvent::Button("create".into()) {
-                if actions::create(ctx) {
-                    self.reload(ctx);
-                }
-                return Ok(());
-            }
-            self.panel.handle(event, ctx);
+        let ViewEvent::Message(message) = event else { return Ok(()) };
+        match view {
+            clone::VIEW => clone::handle_message(&message),
+            app::VIEW => self.app.handle(&message, &mut self.panel, ctx),
+            _ => return Err(Error::NotFound(view.into())),
         }
         Ok(())
     }

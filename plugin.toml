@@ -1,7 +1,7 @@
 id = "rsanjuan87.azure-repos"
-name = "Azure Repos"
+name = "Azure DevOps"
 version = "0.1.0"
-description = "Clone Azure DevOps repositories and work with their pull requests."
+description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
 categories = ["vcs"]
 engines.openidea = "^1.24"
 wasm = "dist/plugin.wasm"
@@ -30,37 +30,20 @@ title = "Azure Repos: Open Pull Request in Browser"
 category = "Azure Repos"
 
 [[contributes.views]]
-id = "pull-requests"
-title = "Azure Repos"
-location = "left"
-
-[[contributes.menus]]
-menu = "viewItem.context"
-view = "pull-requests"
-command = "open-in-browser"
-when = "viewItemKind == pr"
+id = "devops"
+title = "Azure DevOps"
+location = "bottom"
+web = "app/index.html"
 
 [[contributes.commands]]
 id = "show-changes"
 title = "Azure Repos: Show Pull Request Changes"
 category = "Azure Repos"
 
-[[contributes.menus]]
-menu = "viewItem.context"
-view = "pull-requests"
-command = "show-changes"
-when = "viewItemKind == pr"
-
 [[contributes.commands]]
 id = "checkout"
 title = "Azure Repos: Check Out Pull Request"
 category = "Azure Repos"
-
-[[contributes.menus]]
-menu = "viewItem.context"
-view = "pull-requests"
-command = "checkout"
-when = "viewItemKind == pr"
 
 [[contributes.commands]]
 id = "create"
@@ -72,22 +55,10 @@ id = "approve"
 title = "Azure Repos: Approve Pull Request"
 category = "Azure Repos"
 
-[[contributes.menus]]
-menu = "viewItem.context"
-view = "pull-requests"
-command = "approve"
-when = "viewItemKind == pr"
-
 [[contributes.commands]]
 id = "reject"
 title = "Azure Repos: Reject Pull Request"
 category = "Azure Repos"
-
-[[contributes.menus]]
-menu = "viewItem.context"
-view = "pull-requests"
-command = "reject"
-when = "viewItemKind == pr"
 
 [[contributes.cloneSources]]
 id = "azure"

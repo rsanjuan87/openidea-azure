@@ -4,7 +4,6 @@ use azure_repos::AzureRepos;
 use common::*;
 use openidea_plugin::Plugin;
 use openidea_plugin::mock::MockHost;
-use openidea_plugin::views::Views;
 
 const SOURCE: &str = "1111111111111111111111111111111111111111";
 const TARGET: &str = "2222222222222222222222222222222222222222";
@@ -23,9 +22,7 @@ fn loaded(pr: &str) -> (MockHost, AzureRepos) {
         })
     });
     let mut plugin = AzureRepos::default();
-    plugin
-        .render("pull-requests", None, &host.invocation())
-        .unwrap();
+    send(&mut plugin, &host, serde_json::json!({"op":"ready"}));
     (host, plugin)
 }
 

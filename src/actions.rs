@@ -173,27 +173,24 @@ fn ask_new(repo: &AzureRepo, project: &Project) -> Option<Vec<String>> {
     ])
 }
 
-/// Approves or rejects after confirming; true when the vote was sent.
-pub fn vote(pr: &PullRequest, approve: bool, repo: Option<&AzureRepo>, ctx: &Invocation) -> bool {
-    let (Some(project), Some(repo)) = (ctx.project(), repo) else {
-        return false;
+/// Votes after confirming; `vote` is the page's or command's word for it.
+pub fn vote(pr: &PullRequest, vote: &str, repo: Option<&AzureRepo>, ctx: &Invocation) -> bool {
+    let (Some(project), Some(repo)) = (ctx.project(), repo) else { return false };
+    let (question, value) = match vote {
+        "approve" => ("confirm-approve", "approve"),
+        "suggest" => ("confirm-suggest", "approve-with-suggestions"),
+        "wait" => ("confirm-wait", "wait-for-author"),
+        "reset" => ("confirm-reset", "reset"),
+        _ => ("confirm-reject", "reject"),
     };
-    let question = i18n::t(if approve {
-        "confirm-approve"
-    } else {
-        "confirm-reject"
-    });
-    let summary = format!(
-        "{}/{}\n#{} {}",
-        repo.project, repo.repository, pr.id, pr.title
-    );
-    if !host::confirm(question, &summary).unwrap_or(false) {
+    let summary = format!("{}/{}\n#{} {}", repo.project, repo.repository, pr.id, pr.title);
+    if !host::confirm(i18n::t(question), &summary).unwrap_or(false) {
         return false;
     }
     let organization = format!("--organization={}", repo.organization);
     let id = format!("--id={}", pr.id);
-    let vote = format!("--vote={}", if approve { "approve" } else { "reject" });
-    let args = ["repos", "pr", "set-vote", &organization, &id, &vote];
+    let value = format!("--vote={value}");
+    let args = ["repos", "pr", "set-vote", &organization, &id, &value];
     match az::json::<serde_json::Value>(&args, Some(&project)) {
         Ok(_) => true,
         Err(error) => {

@@ -4,7 +4,7 @@ use azure_repos::AzureRepos;
 use common::*;
 use openidea_plugin::Plugin;
 use openidea_plugin::mock::MockHost;
-use openidea_plugin::views::{Body, ViewEvent, Views};
+use openidea_plugin::views::{ViewEvent, Views};
 
 const LOCKED: &str = "ERROR: (-25308, 'Unknown Error')";
 
@@ -23,12 +23,11 @@ fn failing(stderr: &'static str) -> MockHost {
     host
 }
 
-fn buttons(host: &MockHost, plugin: &mut AzureRepos) -> Vec<String> {
-    let view = plugin
-        .render("pull-requests", None, &host.invocation())
-        .unwrap();
-    assert!(matches!(view.body, Body::Message(_)));
-    view.toolbar.into_iter().map(|b| b.id).collect()
+/// The ids of the commands the page offers.
+fn offered(host: &MockHost, plugin: &mut AzureRepos) -> Vec<String> {
+    let page = send(plugin, host, serde_json::json!({"op":"ready"}));
+    assert!(page["message"].is_string());
+    all(&page["commands"], "id")
 }
 
 #[test]
@@ -71,51 +70,23 @@ fn copying_puts_the_exact_command_in_the_clipboard() {
 }
 
 #[test]
-fn a_locked_macos_keychain_can_be_unlocked_from_the_panel() {
+fn a_locked_macos_keychain_can_be_unlocked_from_the_page() {
     let host = failing(LOCKED);
     let mut plugin = AzureRepos::default();
-    let ids = buttons(&host, &mut plugin);
-    for id in [
-        "unlock-keychain",
-        "copy:unlock-keychain",
-        "login-device",
-        "copy:login-device",
-    ] {
-        assert!(ids.iter().any(|b| b == id), "{id} in {ids:?}");
-    }
-    let press = |plugin: &mut AzureRepos, id: &str| {
-        plugin
-            .handle(
-                "pull-requests",
-                ViewEvent::Button(id.into()),
-                &host.invocation(),
-            )
-            .unwrap();
+    assert_eq!(offered(&host, &mut plugin), ["unlock-keychain", "login-device"]);
+    let press = |plugin: &mut AzureRepos, message: &str| {
+        plugin.handle(VIEW, ViewEvent::Message(message.into()), &host.invocation()).unwrap();
     };
-    press(&mut plugin, "unlock-keychain");
-    assert_eq!(
-        (
-            host.terminals()[0].program.as_str(),
-            host.terminals()[0].args.len()
-        ),
-        ("security", 1)
-    );
-    press(&mut plugin, "copy:unlock-keychain");
-    assert_eq!(
-        host.clipboard().as_deref(),
-        Some("security unlock-keychain")
-    );
+    press(&mut plugin, r#"{"op":"do","action":"unlock-keychain"}"#);
+    assert_eq!((host.terminals()[0].program.as_str(), host.terminals()[0].args.len()), ("security", 1));
+    press(&mut plugin, r#"{"op":"copy","id":"unlock-keychain"}"#);
+    assert_eq!(host.clipboard().as_deref(), Some("security unlock-keychain"));
 }
 
 #[test]
 fn a_linux_keyring_does_not_offer_the_macos_command() {
     let host = failing("secretstorage.exceptions.LockedException: Failed to unlock the keyring");
-    let ids = buttons(&host, &mut AzureRepos::default());
-    assert!(ids.iter().any(|b| b == "login-device"));
-    assert!(
-        !ids.iter().any(|b| b.contains("unlock-keychain")),
-        "{ids:?}"
-    );
+    assert_eq!(offered(&host, &mut AzureRepos::default()), ["login-device"]);
 }
 
 #[test]
