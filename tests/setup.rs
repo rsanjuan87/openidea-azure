@@ -187,13 +187,31 @@ fn the_about_dialog_shows_the_disclaimer_and_the_donation_links() {
     assert_eq!(state["section"], "about");
     let disclaimer = state["labels"]["disclaimer"].as_str().unwrap();
     assert!(disclaimer.contains("Microsoft") && disclaimer.contains("as is"));
+    let donations: Vec<_> = state["donations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| (d["id"].as_str().unwrap(), d["url"].as_str().unwrap()))
+        .collect();
     assert_eq!(
-        state["donations"],
-        json!([
-            {"id":"sponsors","name":"GitHub Sponsors","url":"https://github.com/sponsors/rsanjuan87"},
-            {"id":"paypal","name":"PayPal","url":"https://paypal.me/rsanjuan87"},
-        ])
+        donations,
+        [
+            ("sponsors", "https://github.com/sponsors/rsanjuan87"),
+            ("paypal", "https://paypal.me/rsanjuan87"),
+        ]
     );
+    // The codes of the README are the ones the dialog draws.
+    let readme = include_str!("../README.md");
+    for (at, file) in [
+        include_str!("../docs/qr-sponsors.svg"),
+        include_str!("../docs/qr-paypal.svg"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert_eq!(state["donations"][at]["qr"], file.trim_end());
+    }
+    assert!(readme.contains("docs/qr-sponsors.svg") && readme.contains("docs/qr-paypal.svg"));
     assert!(
         runs(&host, "az").is_empty(),
         "nothing to ask the CLI to show a text"

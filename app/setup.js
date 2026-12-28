@@ -71,6 +71,7 @@ function about({ labels, donations, copied }) {
       el(
         "div",
         { className: "method" },
+        el("img", { className: "qr", alt: `QR ${d.name}`, src: `data:image/svg+xml,${encodeURIComponent(d.qr)}` }),
         el("div", { className: "body" }, el("strong", { textContent: d.name }), el("br"), el("code", { textContent: d.url })),
         button(copied === d.id ? labels.copied : labels.copy, () => send("copy", d.id), { id: `copy-${d.id}` }),
       ),

@@ -24,3 +24,4 @@ html, body { overflow: auto; }
 .person li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 3px 0; }
 .person .pill { padding: 0 8px; font-size: 0.85em; border-color: currentColor; }
 .legal { user-select: text; line-height: 1.5; }
+.qr { width: 140px; height: 140px; border-radius: var(--openidea-radius-control); }

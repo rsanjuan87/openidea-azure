@@ -1,6 +1,6 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.12.0"
+version = "0.12.1"
 icon = "icon.svg"
 description = "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is."
 categories = ["vcs"]
@@ -83,8 +83,8 @@ category = "Azure DevOps"
 id = "azure-about"
 title = "Azure DevOps"
 web = "app/setup.html"
-width = 560
-height = 480
+width = 620
+height = 640
 
 [[contributes.dialogs]]
 id = "azure-setup"

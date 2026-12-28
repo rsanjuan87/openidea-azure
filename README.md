@@ -84,6 +84,12 @@ If the plugin is useful to you, you can support its development with
 [a donation through PayPal](https://paypal.me/rsanjuan87). Donations are
 voluntary and do not buy support, features or any warranty.
 
+Scan a code with your phone, or select it to open the page:
+
+| GitHub Sponsors | PayPal |
+| --- | --- |
+| [![QR code for GitHub Sponsors](docs/qr-sponsors.svg)](https://github.com/sponsors/rsanjuan87) | [![QR code for PayPal](docs/qr-paypal.svg)](https://paypal.me/rsanjuan87) |
+
 ## Disclaimer
 
 This plugin is not affiliated with, associated with, sponsored or endorsed by

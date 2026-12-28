@@ -7,6 +7,7 @@ use crate::fix::{self, DOWNLOAD_PAGE};
 use crate::{TITLE, accounts, az, config, i18n, remote};
 use openidea_plugin::host::{self, Child};
 use openidea_plugin::{Invocation, NotificationLevel};
+use qrcode::{QrCode, render::svg};
 use serde_json::{Value, json};
 
 pub const VIEW: &str = "azure-setup";
@@ -60,6 +61,14 @@ pub struct Setup {
     view: &'static str,
     /// The donation link last copied.
     copied: Option<&'static str>,
+}
+
+/// The link as a QR code, in SVG: black on white so any theme can be scanned.
+fn qr(url: &str) -> String {
+    QrCode::new(url).map_or_else(
+        |_| String::new(),
+        |code| code.render::<svg::Color>().min_dimensions(200, 200).build(),
+    )
 }
 
 pub fn open() {
@@ -287,7 +296,7 @@ impl Setup {
                 ABOUT_VIEW => "about",
                 _ => "cli",
             },
-            "donations": DONATIONS.map(|(id, name, url)| json!({ "id": id, "name": name, "url": url })),
+            "donations": DONATIONS.map(|(id, name, url)| json!({ "id": id, "name": name, "url": url, "qr": qr(url) })),
             "copied": self.copied,
             "labels": labels,
             "path": self.path,
