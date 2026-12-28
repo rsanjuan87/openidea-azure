@@ -3,5 +3,7 @@
   "Azure Repos: Sign In (az login)": "Azure Repos：登录 (az login)",
   "Organization": "组织",
   "Default project": "默认项目",
-  "Azure Repos: Open Pull Request in Browser": "Azure Repos：在浏览器中打开拉取请求"
+  "Azure Repos: Open Pull Request in Browser": "Azure Repos：在浏览器中打开拉取请求",
+  "Azure Repos: Show Pull Request Changes": "Azure Repos：查看拉取请求的更改",
+  "Azure Repos: Check Out Pull Request": "Azure Repos：检出拉取请求"
 }

@@ -53,6 +53,19 @@ const TEXTS: &[[&str; 4]] = &[
         "No hay pull requests activos.",
         "没有活动的拉取请求。",
     ],
+    [
+        "no-commits",
+        "Azure DevOps reports no commits for this pull request yet.",
+        "Azure DevOps aún no informa commits para este pull request.",
+        "Azure DevOps 尚未提供此拉取请求的提交。",
+    ],
+    [
+        "changes-failed",
+        "The changes could not be opened:",
+        "No se pudieron abrir los cambios:",
+        "无法打开更改：",
+    ],
+    ["checked-out", "Checked out", "Rama activa:", "已检出"],
     ["refresh", "Refresh", "Actualizar", "刷新"],
     ["draft", "Draft", "Borrador", "草稿"],
 ];

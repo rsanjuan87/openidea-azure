@@ -1,3 +1,4 @@
+pub mod actions;
 pub mod az;
 pub mod config;
 pub mod i18n;
@@ -27,6 +28,16 @@ impl Plugin for AzureRepos {
             "open-in-browser" => {
                 if let Some(pr) = self.panel.find(arg) {
                     host::open_url(&pr.web_url)?;
+                }
+            }
+            "show-changes" => {
+                if let Some(pr) = self.panel.find(arg) {
+                    actions::show_changes(pr, self.panel.repo.as_ref(), ctx);
+                }
+            }
+            "checkout" => {
+                if let Some(pr) = self.panel.find(arg) {
+                    actions::checkout(pr, ctx);
                 }
             }
             _ => return Err(Error::NotFound(id.into())),

@@ -38,3 +38,25 @@ menu = "viewItem.context"
 view = "pull-requests"
 command = "open-in-browser"
 when = "viewItemKind == pr"
+
+[[contributes.commands]]
+id = "show-changes"
+title = "Azure Repos: Show Pull Request Changes"
+category = "Azure Repos"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "pull-requests"
+command = "show-changes"
+when = "viewItemKind == pr"
+
+[[contributes.commands]]
+id = "checkout"
+title = "Azure Repos: Check Out Pull Request"
+category = "Azure Repos"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "pull-requests"
+command = "checkout"
+when = "viewItemKind == pr"
