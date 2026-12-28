@@ -9,7 +9,10 @@ use serde::de::DeserializeOwned;
 pub enum AzError {
     Missing,
     NoExtension,
-    NotLoggedIn,
+    /// Holds what `az` said.
+    NotLoggedIn(String),
+    /// The system's credential store refused to open, as it does over SSH.
+    KeyringLocked(String),
     Restricted,
     Failed(String),
 }
@@ -36,11 +39,35 @@ pub fn classify(stderr: &str) -> AzError {
     let has = |needle: &str| lower.contains(needle);
     if has("requires the extension") || has("is misspelled or not recognized") {
         AzError::NoExtension
-    } else if has("az login") || has("az devops login") || has("tf400813") {
-        AzError::NotLoggedIn
+    } else if has("-25308")
+        || has("interaction is not allowed")
+        || has("keyringlocked")
+        || has("unlock the keyring")
+    {
+        AzError::KeyringLocked(reason(message))
+    } else if has("az login")
+        || has("az devops login")
+        || has("tf400813")
+        || has("run the login command")
+    {
+        AzError::NotLoggedIn(reason(message))
     } else {
         AzError::Failed(message.to_owned())
     }
+}
+
+/// The last line `az` printed, which says what went wrong, shortened.
+fn reason(message: &str) -> String {
+    let line = message
+        .lines()
+        .rfind(|l| !l.trim().is_empty())
+        .unwrap_or_default()
+        .trim();
+    line.trim_start_matches("ERROR:")
+        .trim()
+        .chars()
+        .take(300)
+        .collect()
 }
 
 fn host_error(error: Error) -> AzError {

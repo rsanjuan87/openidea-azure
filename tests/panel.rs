@@ -94,7 +94,10 @@ fn says_when_there_is_nothing_or_no_azure_remote() {
 #[test]
 fn shows_why_it_could_not_list() {
     for (answer, error) in [
-        (fail("please run az login"), AzError::NotLoggedIn),
+        (
+            fail("please run az login"),
+            AzError::NotLoggedIn("please run az login".into()),
+        ),
         (
             fail("requires the extension azure-devops"),
             AzError::NoExtension,

@@ -132,6 +132,12 @@ const TEXTS: &[[&str; 4]] = &[
         "Instalar extensión",
         "安装扩展",
     ],
+    [
+        "keyring-locked",
+        "The system keychain is locked on the machine where the project is, so az can't read your sign-in (usual over SSH). On macOS run there: security unlock-keychain. Or sign in with: az login --use-device-code",
+        "El llavero del sistema está bloqueado en la máquina donde está el proyecto y az no puede leer tu sesión (habitual por SSH). En macOS ejecuta allí: security unlock-keychain. O inicia sesión con: az login --use-device-code",
+        "项目所在机器的系统钥匙串已锁定，az 无法读取您的登录信息（SSH 下常见）。在 macOS 上请在该机器运行：security unlock-keychain。或使用：az login --use-device-code 登录",
+    ],
     ["refresh", "Refresh", "Actualizar", "刷新"],
     ["draft", "Draft", "Borrador", "草稿"],
 ];
@@ -153,7 +159,8 @@ pub fn explain(error: &AzError) -> String {
     match error {
         AzError::Missing => t("az-missing").to_owned(),
         AzError::NoExtension => t("az-extension").to_owned(),
-        AzError::NotLoggedIn => t("az-login").to_owned(),
+        AzError::NotLoggedIn(reason) => format!("{}\naz: {reason}", t("az-login")),
+        AzError::KeyringLocked(reason) => format!("{}\naz: {reason}", t("keyring-locked")),
         AzError::Restricted => t("restricted").to_owned(),
         AzError::Failed(message) => message.clone(),
     }

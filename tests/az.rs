@@ -15,14 +15,14 @@ fn classifies_az_failures() {
         classify("ERROR: The command requires the extension azure-devops."),
         AzError::NoExtension
     );
-    assert_eq!(
+    assert!(matches!(
         classify("ERROR: Please run 'az login' to setup account."),
-        AzError::NotLoggedIn
-    );
-    assert_eq!(
+        AzError::NotLoggedIn(_)
+    ));
+    assert!(matches!(
         classify("TF400813: The user is not authorized"),
-        AzError::NotLoggedIn
-    );
+        AzError::NotLoggedIn(_)
+    ));
     assert_eq!(classify(" boom\n"), AzError::Failed("boom".into()));
 }
 
@@ -47,7 +47,10 @@ fn never_lets_az_prompt_and_keeps_arguments_whole() {
 fn a_failing_az_is_classified() {
     let host = host();
     host.on_process("az", |_, _| Ok(fail("Please run 'az login'")));
-    assert_eq!(az::run(&["x"], None), Err(AzError::NotLoggedIn));
+    assert!(matches!(
+        az::run(&["x"], None),
+        Err(AzError::NotLoggedIn(_))
+    ));
 }
 
 #[test]
@@ -108,4 +111,45 @@ fn az_runs_in_a_task_so_it_has_more_than_five_seconds() {
     host.on_process("az", |_, _| Ok(ok("done")));
     az::run(&["x"], None).unwrap();
     assert_eq!(host.tasks().len(), 1);
+}
+
+#[test]
+fn the_reason_az_gave_is_not_hidden() {
+    let host = host();
+    host.on_process("az", |_, _| {
+        Ok(fail("WARNING: noise\nERROR: Before you can run Azure DevOps commands, you need to run the login command"))
+    });
+    let text = azure_repos::i18n::explain(&az::run(&["x"], None).unwrap_err());
+    assert!(text.contains("az login"), "{text}");
+    assert!(
+        text.ends_with(
+            "az: Before you can run Azure DevOps commands, you need to run the login command"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_locked_system_keychain_is_told_apart_from_being_signed_out() {
+    let host = host();
+    for stderr in [
+        "keyring.errors.KeyringLocked: Can't get password: (-25308, 'Unknown Error')",
+        "ERROR: (-25308, 'Unknown Error')",
+        "ERROR: User interaction is not allowed.",
+        "secretstorage.exceptions.LockedException: Failed to unlock the keyring",
+    ] {
+        let error = az::classify(stderr);
+        assert!(
+            matches!(error, AzError::KeyringLocked(_)),
+            "{stderr}: {error:?}"
+        );
+    }
+    for (tag, word) in [("en", "keychain"), ("es", "llavero"), ("zh", "钥匙串")] {
+        host.set_locale(tag);
+        let text = azure_repos::i18n::explain(&az::classify("User interaction is not allowed."));
+        assert!(
+            text.contains(word) && text.contains("security unlock-keychain"),
+            "{text}"
+        );
+    }
 }

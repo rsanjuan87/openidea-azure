@@ -19,6 +19,10 @@ estar **en el servidor**, con las variables de su shell de inicio de sesión. Si
 "Azure Repos: Iniciar sesión con código de dispositivo (SSH)". Los destinos de ejecución SSH de un
 proyecto local no cuentan: ahí el plugin se ejecuta en tu equipo.
 
+**Llavero del sistema.** `az devops login` guarda el token en el llavero (en macOS, Llavero), que una
+sesión SSH no suele poder abrir. En el servidor: `security unlock-keychain` (macOS), o usa
+`az login --use-device-code`.
+
 ## Configuración
 
 En Ajustes › Plugins › Azure Repos: organización (nombre o `https://dev.azure.com/<org>`) y proyecto

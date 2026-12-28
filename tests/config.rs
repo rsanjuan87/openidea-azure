@@ -71,7 +71,7 @@ fn every_error_says_what_to_do_in_every_language() {
         let all = [
             AzError::Missing,
             AzError::NoExtension,
-            AzError::NotLoggedIn,
+            AzError::NotLoggedIn(String::new()),
             AzError::Restricted,
         ];
         let texts: std::collections::BTreeSet<String> = all.iter().map(i18n::explain).collect();
@@ -80,7 +80,7 @@ fn every_error_says_what_to_do_in_every_language() {
         assert!(
             i18n::explain(&AzError::NoExtension).contains("az extension add --name azure-devops")
         );
-        assert!(i18n::explain(&AzError::NotLoggedIn).contains("az login"));
+        assert!(i18n::explain(&AzError::NotLoggedIn(String::new())).contains("az login"));
     }
 }
 
@@ -111,7 +111,11 @@ fn errors_name_the_machine_of_the_project() {
         ("zh", "项目所在"),
     ] {
         host.set_locale(tag);
-        for error in [AzError::Missing, AzError::NoExtension, AzError::NotLoggedIn] {
+        for error in [
+            AzError::Missing,
+            AzError::NoExtension,
+            AzError::NotLoggedIn(String::new()),
+        ] {
             assert!(i18n::explain(&error).contains(words), "{tag} {error:?}");
         }
     }
