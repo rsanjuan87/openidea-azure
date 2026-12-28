@@ -1,7 +1,37 @@
-//! Texts the plugin shows while running, in the IDE's language (en, es, zh).
+//! Texts the plugin shows while running, in the IDE's language. English, Spanish
+//! and Chinese are in the table below; the other languages come from
+//! `locales/<tag>.json`, which maps the English text to its translation.
 
 use crate::az::AzError;
 use openidea_plugin::host;
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+type Catalog = LazyLock<HashMap<&'static str, String>>;
+
+macro_rules! catalogs {
+    ($($name:ident: $file:literal),+ $(,)?) => {
+        $(static $name: Catalog = LazyLock::new(|| {
+            serde_json::from_str(include_str!($file)).unwrap_or_default()
+        });)+
+    };
+}
+
+catalogs!(
+    ZH_TW: "../locales/zh-TW.json",
+    FR: "../locales/fr.json",
+    IT: "../locales/it.json",
+    PT: "../locales/pt.json",
+    RU: "../locales/ru.json",
+    KO: "../locales/ko.json",
+    PL: "../locales/pl.json",
+    TR: "../locales/tr.json",
+);
+
+/// The English of every runtime text.
+pub fn english() -> impl Iterator<Item = &'static str> {
+    TEXTS.iter().map(|row| row[1])
+}
 
 /// `key, en, es, zh`.
 const TEXTS: &[[&str; 4]] = &[
@@ -605,16 +635,25 @@ const TEXTS: &[[&str; 4]] = &[
 ];
 
 pub fn t(key: &str) -> &'static str {
-    let locale = host::locale();
-    let column = match locale.split(['-', '_']).next() {
-        Some("es") => 2,
-        Some("zh") => 3,
-        _ => 1,
+    let Some(row) = TEXTS.iter().find(|row| row[0] == key) else {
+        return "";
     };
-    TEXTS
-        .iter()
-        .find(|row| row[0] == key)
-        .map_or("", |row| row[column])
+    let locale = host::locale();
+    let mut parts = locale.split(['-', '_']);
+    let catalog: &Catalog = match (parts.next(), parts.next()) {
+        (Some("es"), _) => return row[2],
+        (Some("zh"), Some("TW" | "HK" | "Hant")) => &ZH_TW,
+        (Some("zh"), _) => return row[3],
+        (Some("fr"), _) => &FR,
+        (Some("it"), _) => &IT,
+        (Some("pt"), _) => &PT,
+        (Some("ru"), _) => &RU,
+        (Some("ko"), _) => &KO,
+        (Some("pl"), _) => &PL,
+        (Some("tr"), _) => &TR,
+        _ => return row[1],
+    };
+    catalog.get(row[1]).map_or(row[1], String::as_str)
 }
 
 pub fn explain(error: &AzError) -> String {

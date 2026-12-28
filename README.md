@@ -19,6 +19,12 @@ warranty of any kind: see [Disclaimer](#disclaimer).
 - **Code**: branches, commits, tags and checkout of any of them.
 - Clone from Azure DevOps, `azure-pipelines.yml` completion and MCP tools.
 
+## Languages
+
+The plugin follows the IDE's language: English, Spanish, French, Portuguese,
+Russian, Korean, Polish, Turkish and Chinese (simplified and traditional). It
+also ships an Italian translation, which the IDE does not offer yet.
+
 ## Requirements
 
 OpenIDEA 0.1.63 or later (plugin API 1.26), and the Azure CLI with its DevOps
