@@ -20,11 +20,7 @@
   "Azure Code": "Azure Código",
   "Azure DevOps: Signed-in Accounts": "Azure DevOps: Cuentas conectadas",
   "Azure DevOps: Download Azure CLI": "Azure DevOps: Descargar Azure CLI",
-  "Azure DevOps: Install Azure CLI (Homebrew)": "Azure DevOps: Instalar Azure CLI (Homebrew)",
-  "Azure DevOps: Install Azure CLI (winget)": "Azure DevOps: Instalar Azure CLI (winget)",
-  "Azure DevOps: Copy Azure CLI Install Command (Linux)": "Azure DevOps: Copiar instalación de Azure CLI (Linux)",
   "General": "General",
-  "Signed-in accounts": "Cuentas conectadas",
   "Check connection": "Comprobar conexión",
   "Download Azure CLI": "Descargar Azure CLI",
   "Open changes when a pull request is selected": "Abrir los cambios al seleccionar un pull request",
@@ -41,5 +37,6 @@
   "Always": "Siempre",
   "Never": "Nunca",
   "Azure DevOps: Choose the az Executable…": "Azure DevOps: Elegir el ejecutable de az…",
-  "Choose az executable…": "Elegir ejecutable de az…"
+  "Azure CLI and accounts…": "Azure CLI y cuentas…",
+  "Azure DevOps: Azure CLI and Accounts…": "Azure DevOps: Azure CLI y cuentas…"
 }

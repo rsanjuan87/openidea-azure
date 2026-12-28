@@ -5,7 +5,8 @@ use azure_repos::config::{Config, effective, normalize_organization};
 use azure_repos::remote::AzureRepo;
 use azure_repos::{AzureRepos, i18n};
 use common::*;
-use openidea_plugin::{NotificationLevel, Plugin};
+use openidea_plugin::Plugin;
+use openidea_plugin::mock::MockHost;
 
 #[test]
 fn accepts_an_organization_name_or_url() {
@@ -38,14 +39,23 @@ fn the_remote_wins_over_settings() {
     );
 }
 
+/// Runs the check as the settings button does and returns what the dialog shows.
+fn checked(host: &MockHost) -> serde_json::Value {
+    let mut plugin = AzureRepos::default();
+    plugin
+        .run_command("check-connection", &host.invocation(), None)
+        .unwrap();
+    let ready = serde_json::json!({"view": "azure-setup", "op": "ready"});
+    send(&mut plugin, host, ready)
+}
+
 #[test]
 fn check_connection_asks_for_the_organization_first() {
     let host = host();
-    AzureRepos::default()
-        .run_command("check-connection", &host.invocation(), None)
-        .unwrap();
-    assert!(host.process_runs().is_empty());
-    assert_eq!(host.message_calls()[0].body, i18n::t("no-organization"));
+    host.on_process("az", |_, _| Ok(ok("{}")));
+    let check = checked(&host)["check"].clone();
+    assert_eq!(check["ok"], false);
+    assert_eq!(check["text"], i18n::t("no-organization"));
 }
 
 #[test]
@@ -53,14 +63,9 @@ fn check_connection_lists_projects() {
     let host = host();
     host.set_setting("organization", "\"acme\"");
     host.on_process("az", |_, _| Ok(ok("{\"value\":[]}")));
-    AzureRepos::default()
-        .run_command("check-connection", &host.invocation(), None)
-        .unwrap();
-    assert_eq!(
-        runs(&host, "az"),
-        ["devops project list --organization=https://dev.azure.com/acme --output json"]
-    );
-    assert_eq!(host.message_calls()[0].level, NotificationLevel::Info);
+    assert_eq!(checked(&host)["check"]["ok"], true);
+    let listed = "devops project list --organization=https://dev.azure.com/acme --output json";
+    assert!(runs(&host, "az").iter().any(|r| r == listed));
 }
 
 #[test]
@@ -128,11 +133,10 @@ fn a_missing_extension_offers_to_install_it() {
     host.on_process("az", |_, _| {
         Ok(fail("The command requires the extension azure-devops."))
     });
-    AzureRepos::default()
-        .run_command("check-connection", &host.invocation(), None)
-        .unwrap();
-    let sent = host.notifications_with_actions();
-    assert_eq!(sent[0].actions[0].command, "install-extension");
+    assert_eq!(checked(&host)["check"]["fix"], "extension");
+    let mut plugin = AzureRepos::default();
+    let install = serde_json::json!({"view": "azure-setup", "op": "extension"});
+    assert_eq!(send(&mut plugin, &host, install)["job"]["running"], true);
 
     AzureRepos::default()
         .run_command("install-extension", &host.invocation(), None)

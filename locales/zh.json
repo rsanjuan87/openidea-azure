@@ -20,11 +20,7 @@
   "Azure Code": "Azure 代码",
   "Azure DevOps: Signed-in Accounts": "Azure DevOps：已登录账户",
   "Azure DevOps: Download Azure CLI": "Azure DevOps：下载 Azure CLI",
-  "Azure DevOps: Install Azure CLI (Homebrew)": "Azure DevOps：安装 Azure CLI (Homebrew)",
-  "Azure DevOps: Install Azure CLI (winget)": "Azure DevOps：安装 Azure CLI (winget)",
-  "Azure DevOps: Copy Azure CLI Install Command (Linux)": "Azure DevOps：复制 Azure CLI 安装命令 (Linux)",
   "General": "常规",
-  "Signed-in accounts": "已登录账户",
   "Check connection": "检查连接",
   "Download Azure CLI": "下载 Azure CLI",
   "Open changes when a pull request is selected": "选择拉取请求时打开更改",
@@ -41,5 +37,6 @@
   "Always": "总是",
   "Never": "从不",
   "Azure DevOps: Choose the az Executable…": "Azure DevOps：选择 az 可执行文件…",
-  "Choose az executable…": "选择 az 可执行文件…"
+  "Azure CLI and accounts…": "Azure CLI 与账户…",
+  "Azure DevOps: Azure CLI and Accounts…": "Azure DevOps：Azure CLI 与账户…"
 }

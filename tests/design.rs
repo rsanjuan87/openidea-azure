@@ -96,23 +96,6 @@ fn every_panel_shows_who_is_signed_in_asking_once() {
 }
 
 #[test]
-fn the_account_button_lists_the_accounts() {
-    let host = answering();
-    let mut plugin = AzureRepos::default();
-    let page = send(&mut plugin, &host, json!({"op":"ready"}));
-    send(
-        &mut plugin,
-        &host,
-        json!({"op":"do","action":"accounts","context":page["context"]}),
-    );
-    assert!(
-        runs(&host, "az")
-            .iter()
-            .any(|r| r.starts_with("account list"))
-    );
-}
-
-#[test]
 fn the_settings_are_grouped_under_headings() {
     let schema: Value = serde_json::from_str(include_str!("../settings.schema.json")).unwrap();
     for (key, property) in schema["properties"].as_object().unwrap() {

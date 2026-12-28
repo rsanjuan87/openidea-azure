@@ -4,7 +4,7 @@ use crate::fix::{self, Fix};
 use crate::model::{Detail, Item};
 use crate::panel::Panel;
 use crate::scope::Scope;
-use crate::{accounts, actions, az, boards, code, config, i18n, pipelines, prs};
+use crate::{actions, az, boards, code, config, i18n, pipelines, prs, setup};
 use openidea_plugin::{Invocation, NotificationLevel, host};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -121,8 +121,6 @@ pub struct App {
     scope: String,
     /// Who `az` is signed in as, once asked.
     account: Option<String>,
-    /// The accounts dialog, in the one state that opens it.
-    dialog: Option<serde_json::Value>,
     /// The columns when the list is a board.
     board: Option<Vec<String>>,
     fixes: Vec<Fix>,
@@ -191,20 +189,15 @@ impl App {
                     Fix::AzPath.run();
                     return self.post();
                 }
-                if message.action == "add-account" {
-                    accounts::add();
-                    // Asked again on the next load.
-                    self.account = None;
+                if message.action == "az-path" {
+                    Fix::AzPath.run();
                     return self.post();
                 }
                 if message.action == "accounts" {
-                    match accounts::overview(ctx) {
-                        Ok(overview) => self.dialog = Some(overview.dialog()),
-                        Err(error) => az::report(&error),
-                    }
-                    self.post();
-                    self.dialog = None;
-                    return;
+                    setup::open();
+                    // They may sign in as someone else there.
+                    self.account = None;
+                    return self.post();
                 }
                 match self.act(&message, panel, ctx) {
                     After::Stay => {}
@@ -372,7 +365,6 @@ impl App {
         let state = json!({
             "context": context,
             "account": self.account,
-            "dialog": self.dialog,
             "filters": filters(self.tab()).iter().map(|id| json!({
                 "id": id, "label": i18n::t(&format!("filter-{id}")), "active": *id == active,
             })).collect::<Vec<_>>(),

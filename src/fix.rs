@@ -14,24 +14,18 @@ pub enum Fix {
     LoginDevice,
     UnlockKeychain,
     DownloadAz,
-    InstallAzBrew,
-    InstallAzWinget,
-    InstallAzLinux,
     AzPath,
 }
 
-const DOWNLOAD_PAGE: &str = "https://learn.microsoft.com/cli/azure/install-azure-cli";
+pub const DOWNLOAD_PAGE: &str = "https://learn.microsoft.com/cli/azure/install-azure-cli";
 
 impl Fix {
-    const ALL: [Fix; 9] = [
+    const ALL: [Fix; 6] = [
         Self::InstallExtension,
         Self::Login,
         Self::LoginDevice,
         Self::UnlockKeychain,
         Self::DownloadAz,
-        Self::InstallAzBrew,
-        Self::InstallAzWinget,
-        Self::InstallAzLinux,
         Self::AzPath,
     ];
 
@@ -43,9 +37,6 @@ impl Fix {
             Self::LoginDevice => "login-device",
             Self::UnlockKeychain => "unlock-keychain",
             Self::DownloadAz => "download-az",
-            Self::InstallAzBrew => "install-az-brew",
-            Self::InstallAzWinget => "install-az-winget",
-            Self::InstallAzLinux => "install-az-linux",
             Self::AzPath => "az-path",
         }
     }
@@ -62,9 +53,6 @@ impl Fix {
             Self::LoginDevice => "az login --use-device-code",
             Self::UnlockKeychain => "security unlock-keychain",
             Self::DownloadAz => DOWNLOAD_PAGE,
-            Self::InstallAzBrew => "brew install azure-cli",
-            Self::InstallAzWinget => "winget install -e --id Microsoft.AzureCLI",
-            Self::InstallAzLinux => "curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash",
             Self::AzPath => "Settings › Plugins › Azure DevOps › az",
         }
     }
@@ -81,7 +69,7 @@ impl Fix {
     /// possible (permission refused), offers to copy it instead.
     pub fn run(self) {
         match self {
-            Self::DownloadAz => return crate::util::open(DOWNLOAD_PAGE),
+            Self::DownloadAz => return crate::setup::open(),
             // The IDE has its own chooser for where a program is.
             Self::AzPath => {
                 // The IDE's own chooser is the only one whose choice it runs.
@@ -90,8 +78,6 @@ impl Fix {
                 }
                 return;
             }
-            // A pipe needs a shell, which the plugin has no permission to run.
-            Self::InstallAzLinux => return self.copy(),
             _ => {}
         }
         let mut words = self.line().split(' ').map(str::to_owned);
@@ -134,13 +120,7 @@ pub fn for_error(error: &AzError) -> Vec<Fix> {
             vec![Fix::UnlockKeychain, Fix::LoginDevice]
         }
         AzError::KeyringLocked(_) => vec![Fix::LoginDevice],
-        AzError::Missing => vec![
-            Fix::DownloadAz,
-            Fix::InstallAzBrew,
-            Fix::InstallAzWinget,
-            Fix::InstallAzLinux,
-            Fix::AzPath,
-        ],
+        AzError::Missing => vec![Fix::DownloadAz, Fix::AzPath],
         AzError::Restricted | AzError::Failed(_) => Vec::new(),
     }
 }

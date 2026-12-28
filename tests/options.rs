@@ -5,7 +5,6 @@ use azure_repos::az::AzError;
 use azure_repos::fix::{self, Fix};
 use azure_repos::i18n;
 use common::*;
-use openidea_plugin::Plugin;
 use openidea_plugin::mock::MockHost;
 use serde_json::{Value, json};
 
@@ -169,16 +168,7 @@ fn a_missing_az_offers_to_get_it() {
         .into_iter()
         .map(Fix::id)
         .collect();
-    assert_eq!(
-        ids,
-        [
-            "download-az",
-            "install-az-brew",
-            "install-az-winget",
-            "install-az-linux",
-            "az-path"
-        ]
-    );
+    assert_eq!(ids, ["download-az", "az-path"]);
     let manifest = include_str!("../plugin.toml");
     for id in ids.iter().chain(&["accounts"]) {
         assert!(
@@ -189,25 +179,8 @@ fn a_missing_az_offers_to_get_it() {
 }
 
 #[test]
-fn downloading_az_opens_the_official_page() {
+fn downloading_az_opens_the_dialog_that_installs_it() {
     let host = azure();
     Fix::DownloadAz.run();
-    assert_eq!(
-        host.opened_urls(),
-        ["https://learn.microsoft.com/cli/azure/install-azure-cli"]
-    );
-}
-
-#[test]
-fn the_accounts_command_lists_who_is_signed_in() {
-    let host = answering("approved");
-    let mut plugin = AzureRepos::default();
-    plugin
-        .run_command("accounts", &host.invocation(), None)
-        .unwrap();
-    assert!(
-        runs(&host, "az")
-            .iter()
-            .any(|r| r.starts_with("account list"))
-    );
+    assert_eq!(host.revealed_views(), ["azure-setup"]);
 }

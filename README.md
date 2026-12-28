@@ -69,3 +69,11 @@ aprobaciones, estados y commits), cuyos nombres de área y recurso salen de la A
 Limitaciones: no se crean comentarios sobre una línea del diff (los existentes se ven con su
 archivo y línea); las acciones que envían datos usan `/dev/stdin`, así que no funcionarán con el
 proyecto en Windows; Azure DevOps Server (instalación local) no está contemplado.
+
+## Azure CLI and accounts dialog
+
+**Settings › Plugins › Azure DevOps › Azure CLI and accounts…**, or the account
+button of a panel, opens it: the `az` on the PATH, the connection check, the
+signed-in accounts and, when `az` is missing, installing it with Homebrew,
+winget or (for this user only) Python. The IDE decides which `az` runs: choose
+another one with **Choose executable…** on the plugin's `az` permission.

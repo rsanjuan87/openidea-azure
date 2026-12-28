@@ -1,6 +1,6 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.6.0"
+version = "0.7.0"
 icon = "icon.svg"
 description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
 categories = ["vcs"]
@@ -10,7 +10,7 @@ activation = ["on-command:*", "on-view:*"]
 
 [capabilities]
 required = ["process:az", "process:git", "vcs.read", "project.read", "clipboard"]
-optional = ["process:security", "process:brew", "process:winget", "process:which", "process:where"]
+optional = ["process:security", "process:brew", "process:winget", "process:which", "process:where", "process:python3"]
 
 [contributes.settings]
 title = "Azure DevOps"
@@ -21,20 +21,12 @@ title = "General"
 schema = "settings.schema.json"
 
 [[contributes.settings.pages.actions]]
-title = "Signed-in accounts"
-command = "accounts"
-
-[[contributes.settings.pages.actions]]
-title = "Choose az executable…"
-command = "az-path"
+title = "Azure CLI and accounts…"
+command = "setup"
 
 [[contributes.settings.pages.actions]]
 title = "Check connection"
 command = "check-connection"
-
-[[contributes.settings.pages.actions]]
-title = "Download Azure CLI"
-command = "download-az"
 
 [[contributes.commands]]
 id = "check-connection"
@@ -62,24 +54,21 @@ title = "Azure DevOps: Download Azure CLI"
 category = "Azure DevOps"
 
 [[contributes.commands]]
-id = "install-az-brew"
-title = "Azure DevOps: Install Azure CLI (Homebrew)"
-category = "Azure DevOps"
-
-[[contributes.commands]]
-id = "install-az-winget"
-title = "Azure DevOps: Install Azure CLI (winget)"
-category = "Azure DevOps"
-
-[[contributes.commands]]
-id = "install-az-linux"
-title = "Azure DevOps: Copy Azure CLI Install Command (Linux)"
-category = "Azure DevOps"
-
-[[contributes.commands]]
 id = "az-path"
 title = "Azure DevOps: Choose the az Executable…"
 category = "Azure DevOps"
+
+[[contributes.commands]]
+id = "setup"
+title = "Azure DevOps: Azure CLI and Accounts…"
+category = "Azure DevOps"
+
+[[contributes.dialogs]]
+id = "azure-setup"
+title = "Azure DevOps"
+web = "app/setup.html"
+width = 720
+height = 640
 
 [[contributes.views]]
 id = "prs"

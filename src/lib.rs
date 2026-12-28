@@ -15,6 +15,7 @@ pub mod pipelines;
 pub mod prs;
 pub mod remote;
 pub mod scope;
+pub mod setup;
 pub mod util;
 pub mod yaml;
 
@@ -29,6 +30,7 @@ const TITLE: &str = "Azure DevOps";
 #[derive(Default)]
 pub struct AzureRepos {
     apps: app::Apps,
+    setup: setup::Setup,
     panel: panel::Panel,
 }
 
@@ -40,8 +42,8 @@ impl Plugin for AzureRepos {
         arg: Option<&str>,
     ) -> Result<Option<String>, Error> {
         match id {
-            "check-connection" => check_connection(ctx),
-            "accounts" => accounts::show(ctx),
+            "check-connection" => self.setup.open_and_check(),
+            "accounts" | "setup" => setup::open(),
             "copy-command" => {
                 if let Some(fix) = arg.and_then(Fix::from_id) {
                     fix.copy();
@@ -106,42 +108,6 @@ fn remotes(ctx: &Invocation) -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
-fn check_connection(ctx: &Invocation) {
-    let project = ctx.project();
-    let remotes = project
-        .as_ref()
-        .and_then(|p| p.vcs_remotes().ok())
-        .unwrap_or_default();
-    let Some(organization) = config::effective(remote::pick(&remotes)).organization else {
-        let body = i18n::t("no-organization");
-        return answer(NotificationLevel::Warning, i18n::t("not-connected"), body);
-    };
-    let argument = format!("--organization={organization}");
-    match az::json::<serde_json::Value>(&["devops", "project", "list", &argument], project.as_ref())
-    {
-        Ok(_) => {
-            let title = format!("✓ {}", i18n::t("connected"));
-            answer(NotificationLevel::Info, &title, &organization);
-        }
-        Err(error) => {
-            answer(
-                NotificationLevel::Error,
-                i18n::t("not-connected"),
-                &i18n::explain(&error),
-            );
-            // Its buttons run or copy what fixes it.
-            az::report(&error);
-        }
-    }
-}
-
-/// A dialog: notifications are not seen from the Settings window.
-fn answer(level: NotificationLevel, title: &str, body: &str) {
-    if host::message(level, title, body).is_err() {
-        host::notify(level, title, body);
-    }
-}
-
 impl Views for AzureRepos {
     fn render(
         &mut self,
@@ -158,6 +124,7 @@ impl Views for AzureRepos {
         };
         match view {
             clone::VIEW => clone::handle_message(&message),
+            setup::VIEW => self.setup.handle(&message, ctx),
             _ if self.apps.handle(view, &message, &mut self.panel, ctx) => {}
             _ => return Err(Error::NotFound(view.into())),
         }

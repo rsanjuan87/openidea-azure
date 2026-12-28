@@ -1,0 +1,25 @@
+html, body { overflow: auto; }
+#setup { display: block; padding: 4px 20px 20px; }
+#setup h3 { margin-top: 20px; }
+.field { display: flex; gap: 6px; align-items: center; }
+.field input { flex: 1; min-width: 0; height: var(--openidea-h-field); padding: 0 8px; font-family: var(--openidea-font-mono);
+  background: var(--openidea-bg-input); border: 1px solid var(--openidea-border); border-radius: var(--openidea-radius-control); }
+.hint { margin: 6px 0 0; color: var(--openidea-fg-muted); font-size: 0.9em; user-select: text; }
+#setup button { border-color: var(--openidea-border); }
+#setup button.primary { background: var(--openidea-bg-button-primary); border-color: transparent; color: var(--openidea-fg-button-primary); }
+#setup button.primary:hover { background: var(--openidea-bg-button-primary-hover); }
+.method { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 0; }
+.method .body { flex: 1; min-width: 200px; }
+.method code { color: var(--openidea-fg-muted); font-family: var(--openidea-font-mono); user-select: all; overflow-wrap: anywhere; }
+.result { display: flex; gap: 10px; align-items: center; margin-top: 10px; user-select: text; overflow-wrap: anywhere; }
+.result svg { width: 28px; height: 28px; }
+.log { max-height: 220px; overflow: auto; margin: 8px 0; padding: 8px; font-family: var(--openidea-font-mono);
+  background: var(--openidea-bg-input); border: 1px solid var(--openidea-border); border-radius: var(--openidea-radius-control);
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.person { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; }
+.person + .person { border-top: 1px solid var(--openidea-border); }
+.person > .avatar { width: 44px; height: 44px; font-size: 1em; }
+.person .body { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.person ul { margin: 6px 0 0; padding: 0; list-style: none; color: var(--openidea-fg-muted); }
+.person li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 3px 0; }
+.person .pill { padding: 0 8px; font-size: 0.85em; border-color: currentColor; }

@@ -32,8 +32,8 @@ fn offered(host: &MockHost, plugin: &mut AzureRepos) -> Vec<String> {
 
 #[test]
 fn signing_in_can_be_run_or_copied_from_the_notification() {
-    let host = failing("Please run 'az login'");
-    command(&host, "check-connection", None);
+    let host = host();
+    azure_repos::az::report(&azure_repos::az::AzError::NotLoggedIn(String::new()));
     let sent = host.notifications_with_actions();
     let actions: Vec<(&str, Option<&str>)> = sent[0]
         .actions

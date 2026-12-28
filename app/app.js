@@ -288,62 +288,6 @@ function closeDetail() {
   $("list").querySelector(`[data-id="${CSS.escape(dismissed)}"]`)?.focus();
 }
 
-// The accounts, with the az they are signed in to.
-function showAccounts(info) {
-  $("accounts")?.remove();
-  const dialog = el("dialog", { id: "accounts" });
-  dialog.setAttribute("aria-labelledby", "accounts-title");
-  const close = button("×", () => dialog.close(), { className: "close", title: info.close });
-  close.setAttribute("aria-label", info.close);
-  const account = ({ user, subscriptions }) =>
-    el(
-      "section",
-      { className: "person" },
-      avatar(user),
-      el(
-        "div",
-        { className: "body" },
-        el("strong", { textContent: user }),
-        el(
-          "ul",
-          {},
-          ...subscriptions.map((s) =>
-            el("li", {}, el("span", { textContent: s.name }), s.active && el("span", { className: "pill ok", textContent: info.active })),
-          ),
-        ),
-      ),
-    );
-  dialog.append(
-    el("header", {}, el("h2", { id: "accounts-title", textContent: info.title }), close),
-    el("div", { className: "people" }, ...(info.accounts.length ? info.accounts.map(account) : [el("p", { textContent: info.empty })])),
-    el(
-      "footer",
-      {},
-      el(
-        "div",
-        { className: "az" },
-        el("strong", { textContent: `az ${info.version}` }),
-        el("code", { textContent: info.path || info.unknown }),
-      ),
-      button(info.choose, () => {
-        dialog.close();
-        send({ op: "do", action: "az-path" });
-      }),
-      button(
-        info.add,
-        () => {
-          dialog.close();
-          send({ op: "do", action: "add-account" });
-        },
-        { className: "primary" },
-      ),
-    ),
-  );
-  dialog.onclose = () => dialog.remove();
-  document.body.append(dialog);
-  dialog.showModal();
-}
-
 function drawDetail() {
   const detail = state.detail;
   const root = $("detail");
@@ -429,7 +373,7 @@ function draw() {
 
 $("search").oninput = drawList;
 addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !openMenu && !$("accounts") && detailOpen()) closeDetail();
+  if (event.key === "Escape" && !openMenu && detailOpen()) closeDetail();
 });
 addEventListener("pointerdown", (event) => {
   if (openMenu && !openMenu.list.contains(event.target) && !openMenu.opener.contains(event.target)) closeMenu();
@@ -456,6 +400,5 @@ openidea.onMessage((text) => {
   state = JSON.parse(text);
   $("busy").hidden = true;
   draw();
-  if (state.dialog) showAccounts(state.dialog);
 });
 send({ op: "ready" });
