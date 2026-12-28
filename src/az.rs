@@ -31,6 +31,8 @@ pub struct PullRequest {
     pub merge_status: String,
     pub auto_complete: bool,
     pub repository_id: String,
+    /// `2026-12-20`.
+    pub created: String,
     /// The clone URL of the fork the source branch lives in.
     pub fork: Option<String>,
     pub description: Option<String>,
@@ -216,6 +218,8 @@ struct RawPullRequest {
     #[serde(default)]
     merge_status: Option<String>,
     #[serde(default)]
+    creation_date: Option<String>,
+    #[serde(default)]
     fork_source: Option<RawFork>,
     #[serde(default)]
     auto_complete_set_by: Option<serde_json::Value>,
@@ -288,6 +292,12 @@ impl From<RawPullRequest> for PullRequest {
             merge_status: raw.merge_status.unwrap_or_default(),
             auto_complete: raw.auto_complete_set_by.is_some_and(|v| !v.is_null()),
             repository_id: repository.id.unwrap_or_default(),
+            created: raw
+                .creation_date
+                .unwrap_or_default()
+                .chars()
+                .take(10)
+                .collect(),
             fork: raw
                 .fork_source
                 .and_then(|f| f.repository)

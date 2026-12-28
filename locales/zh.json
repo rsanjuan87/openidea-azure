@@ -32,5 +32,13 @@
   "Squash when completing": "完成时压缩提交",
   "Delete the source branch when completing": "完成时删除源分支",
   "Pull requests listed": "列出的拉取请求数",
-  "Log lines shown": "显示的日志行数"
+  "Log lines shown": "显示的日志行数",
+  "Connection": "连接",
+  "Pull requests": "拉取请求",
+  "Pipelines": "流水线",
+  "Only when the project has no Azure DevOps remote.": "仅当项目没有 Azure DevOps 远程时使用。",
+  "Ask each time, or decide it here.": "每次询问，或在此决定。",
+  "Ask": "询问",
+  "Always": "总是",
+  "Never": "从不"
 }

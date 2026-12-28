@@ -47,6 +47,7 @@ fn run_item(run: &Value) -> Item {
         text(&run["requestedFor"]["displayName"])
     );
     item.checkout = i18n::t("do-checkout").to_owned();
+    item.person = text(&run["requestedFor"]["displayName"]).to_owned();
     item
 }
 
@@ -133,6 +134,8 @@ pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> 
     let mut detail = Detail {
         title: item.title,
         subtitle: format!("{} · {commit}", item.subtitle),
+        person: item.person,
+        chips: vec![branch(&run).to_owned()],
         marks: vec![state(&run)],
         actions: Action::menus(&ids),
         sections: Vec::new(),

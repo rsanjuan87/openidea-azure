@@ -24,6 +24,8 @@ pub struct Item {
     pub id: String,
     pub title: String,
     pub subtitle: String,
+    /// Whose avatar the row shows.
+    pub person: String,
     pub state: Mark,
     pub icon: &'static str,
     pub marks: Vec<Mark>,
@@ -113,8 +115,20 @@ impl Action {
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
-pub struct Row {
+pub struct Reply {
+    pub person: String,
     pub text: String,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Row {
+    /// The row's subtitle, in bold.
+    pub title: String,
+    pub text: String,
+    /// Muted: a file and line, a date.
+    pub meta: String,
+    pub person: String,
+    pub replies: Vec<Reply>,
     pub icon: &'static str,
     pub actions: Vec<Action>,
 }
@@ -123,6 +137,16 @@ impl Row {
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
+            ..Default::default()
+        }
+    }
+
+    /// A row about a person: their avatar and name.
+    pub fn person(name: impl Into<String>) -> Self {
+        let name = name.into();
+        Self {
+            title: name.clone(),
+            person: name,
             ..Default::default()
         }
     }
@@ -150,6 +174,9 @@ pub struct Section {
 pub struct Detail {
     pub title: String,
     pub subtitle: String,
+    pub person: String,
+    /// Branches, shown as labels: the source, then the target.
+    pub chips: Vec<String>,
     pub marks: Vec<Mark>,
     pub actions: Vec<Action>,
     pub sections: Vec<Section>,

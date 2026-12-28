@@ -2,7 +2,7 @@
 
 use crate::app::{After, Problem, Request};
 use crate::az::{self, AzError, PullRequest};
-use crate::model::{Action, Detail, Item, Mark, Row};
+use crate::model::{Action, Detail, Item, Mark, Reply, Row};
 use crate::panel::Panel;
 use crate::scope::Scope;
 use crate::util::{array, ask, confirm, link};
@@ -59,7 +59,16 @@ pub fn list(panel: &mut Panel, filter: &str, ctx: &Invocation) -> Result<Vec<Ite
                 format!("#{} {}", pr.id, pr.title),
                 state(pr),
             );
-            item.subtitle = format!("{} → {} · {}", pr.source, pr.target, pr.author);
+            item.subtitle = [
+                format!("{} → {}", pr.source, pr.target),
+                pr.author.clone(),
+                pr.created.clone(),
+            ]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ");
+            item.person = pr.author.clone();
             item.marks = marks(pr);
             item.checkout = i18n::t("do-checkout").to_owned();
             item
@@ -91,7 +100,13 @@ pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detai
     let id_arg = format!("--id={}", pr.id);
     let mut detail = Detail {
         title: format!("#{} {}", pr.id, pr.title),
-        subtitle: format!("{} → {} · {}", pr.source, pr.target, pr.author),
+        subtitle: [pr.author.as_str(), &pr.created]
+            .into_iter()
+            .filter(|p| !p.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · "),
+        person: pr.author.clone(),
+        chips: vec![pr.source.clone(), pr.target.clone()],
         marks: marks(&pr),
         actions: actions_of(&pr),
         sections: Vec::new(),
@@ -136,7 +151,9 @@ pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detai
                 v if *v < 0 => ("pending", "vote-waiting"),
                 _ => ("none", "vote-none"),
             };
-            Row::new(format!("{name} · {}", i18n::t(key))).icon(icon)
+            let mut row = Row::person(name.as_str()).icon(icon);
+            row.text = i18n::t(key).to_owned();
+            row
         })
         .collect();
     detail.rows(i18n::t("sec-reviewers"), reviewers);
@@ -331,40 +348,34 @@ fn thread_row(thread: &Value) -> Option<Row> {
     if thread["isDeleted"].as_bool() == Some(true) {
         return None;
     }
-    let comments: Vec<String> = array(&thread["comments"])
+    let mut comments = array(&thread["comments"])
         .iter()
         .filter(|c| c["commentType"] != "system" && c["isDeleted"].as_bool() != Some(true))
-        .map(|c| {
-            let author = c["author"]["displayName"].as_str().unwrap_or_default();
-            format!("{author}: {}", c["content"].as_str().unwrap_or_default())
-        })
-        .collect();
-    if comments.is_empty() {
-        return None;
-    }
-    let file = thread["threadContext"]["filePath"].as_str().map(|path| {
+        .map(|c| Reply {
+            person: c["author"]["displayName"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned(),
+            text: c["content"].as_str().unwrap_or_default().to_owned(),
+        });
+    let first = comments.next()?;
+    let mut row = Row::person(first.person);
+    row.text = first.text;
+    row.replies = comments.collect();
+    if let Some(path) = thread["threadContext"]["filePath"].as_str() {
         let line = thread["threadContext"]["rightFileStart"]["line"].as_u64();
-        line.map_or_else(|| format!("{path}\n"), |line| format!("{path}:{line}\n"))
-    });
+        row.meta = line.map_or_else(|| path.to_owned(), |line| format!("{path}:{line}"));
+    }
     let id = thread["id"].to_string();
     let resolved = !matches!(
         thread["status"].as_str(),
         None | Some("active") | Some("pending")
     );
-    let toggle = if resolved {
-        Action::new("reopen", i18n::t("reopen")).value(&id)
-    } else {
-        Action::new("resolve", i18n::t("resolve")).value(&id)
-    };
+    let toggle = if resolved { "reopen" } else { "resolve" };
     Some(
-        Row::new(format!(
-            "{}{}",
-            file.unwrap_or_default(),
-            comments.join("\n")
-        ))
-        .icon(if resolved { "ok" } else { "comment" })
-        .action(Action::new("reply", i18n::t("reply")).value(&id))
-        .action(toggle),
+        row.icon(if resolved { "ok" } else { "" })
+            .action(Action::new("reply", i18n::t("reply")).value(&id))
+            .action(Action::new(toggle, i18n::t(toggle)).value(&id)),
     )
 }
 

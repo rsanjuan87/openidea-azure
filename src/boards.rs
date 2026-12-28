@@ -37,6 +37,7 @@ fn item(work: &Value) -> Item {
         .collect::<Vec<_>>()
         .join(" · ");
     item.column = state.to_owned();
+    item.person = assigned.to_owned();
     item.checkout = i18n::t("do-checkout").to_owned();
     item
 }
@@ -147,6 +148,7 @@ pub fn detail(scope: &Scope, id: &str) -> Result<Detail, AzError> {
     let mut detail = Detail {
         title: shown.title,
         subtitle: shown.subtitle,
+        person: shown.person,
         actions: Action::menus(&ids),
         ..Default::default()
     };
@@ -166,7 +168,9 @@ pub fn detail(scope: &Scope, id: &str) -> Result<Detail, AzError> {
             .iter()
             .map(|c| {
                 let author = text(&c["createdBy"]["displayName"]);
-                Row::new(format!("{author}: {}", plain(text(&c["text"])))).icon("comment")
+                let mut row = Row::person(author);
+                row.text = plain(text(&c["text"]));
+                row
             })
             .collect(),
         Err(error) => vec![Row::new(i18n::explain(error)).icon("fail")],

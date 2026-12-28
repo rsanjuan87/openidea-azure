@@ -32,5 +32,13 @@
   "Squash when completing": "Squash al completar",
   "Delete the source branch when completing": "Borrar la rama de origen al completar",
   "Pull requests listed": "Pull requests listados",
-  "Log lines shown": "Líneas de log"
+  "Log lines shown": "Líneas de log",
+  "Connection": "Conexión",
+  "Pull requests": "Pull requests",
+  "Pipelines": "Pipelines",
+  "Only when the project has no Azure DevOps remote.": "Solo cuando el proyecto no tiene un remoto de Azure DevOps.",
+  "Ask each time, or decide it here.": "Preguntar cada vez, o decidirlo aquí.",
+  "Ask": "Preguntar",
+  "Always": "Siempre",
+  "Never": "Nunca"
 }

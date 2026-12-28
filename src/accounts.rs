@@ -27,12 +27,8 @@ pub fn show(ctx: &Invocation) {
             } else {
                 ""
             };
-            let label = format!(
-                "{mark}{} · {}",
-                text(&account["user"]),
-                text(&account["name"])
-            );
-            PickItem::new(&i.to_string(), &label)
+            let name = format!("{mark}{}", text(&account["name"]));
+            PickItem::new(&i.to_string(), &name).description(text(&account["user"]))
         })
         .collect();
     if items.is_empty() {

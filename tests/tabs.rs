@@ -173,7 +173,7 @@ fn a_work_item_shows_its_text_without_html() {
     );
     let detail = page["detail"].to_string();
     assert!(
-        detail.contains("It fails & stops") && detail.contains("Eva: Seen"),
+        detail.contains("It fails & stops") && detail.contains("Eva") && detail.contains("Seen"),
         "{detail}"
     );
 }

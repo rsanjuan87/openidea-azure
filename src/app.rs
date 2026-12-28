@@ -4,7 +4,7 @@ use crate::fix::{self, Fix};
 use crate::model::{Detail, Item};
 use crate::panel::Panel;
 use crate::scope::Scope;
-use crate::{actions, az, boards, code, config, i18n, pipelines, prs};
+use crate::{accounts, actions, az, boards, code, config, i18n, pipelines, prs};
 use openidea_plugin::{Invocation, NotificationLevel, host};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -119,6 +119,8 @@ pub struct App {
     message: Option<String>,
     /// The scope the list was loaded for.
     scope: String,
+    /// Who `az` is signed in as, once asked.
+    account: Option<String>,
     /// The columns when the list is a board.
     board: Option<Vec<String>>,
     fixes: Vec<Fix>,
@@ -183,6 +185,13 @@ impl App {
                     self.selected = Some(message.id.clone());
                     self.load_detail(panel, ctx);
                 }
+                if message.action == "accounts" {
+                    accounts::show(ctx);
+                    // They may have signed in as someone else.
+                    self.account = None;
+                    self.load(panel, ctx);
+                    return self.post();
+                }
                 match self.act(&message, panel, ctx) {
                     After::Stay => {}
                     After::Detail => self.load_detail(panel, ctx),
@@ -227,6 +236,11 @@ impl App {
     fn load(&mut self, panel: &mut Panel, ctx: &Invocation) {
         self.message = None;
         self.scope = scope_key(ctx);
+        if self.account.is_none() {
+            // Only shown: a failure is left to the list to explain.
+            let args = ["account", "show", "--query", "user.name"];
+            self.account = az::json::<String>(&args, ctx.project().as_ref()).ok();
+        }
         self.fixes.clear();
         self.board = None;
         let tab = self.tab();
@@ -343,6 +357,7 @@ impl App {
         };
         let state = json!({
             "context": context,
+            "account": self.account,
             "filters": filters(self.tab()).iter().map(|id| json!({
                 "id": id, "label": i18n::t(&format!("filter-{id}")), "active": *id == active,
             })).collect::<Vec<_>>(),
@@ -355,7 +370,7 @@ impl App {
             "board": self.board,
             "selected": self.selected,
             "detail": self.detail,
-            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh"), "more": i18n::t("menu-more") },
+            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh"), "more": i18n::t("menu-more"), "account": i18n::t("accounts") },
         });
         if let Err(error) = host::post_view_message(self.tab(), &state.to_string()) {
             host::notify(NotificationLevel::Error, crate::TITLE, &error.to_string());

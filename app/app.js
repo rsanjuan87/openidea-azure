@@ -73,11 +73,23 @@ function iconButton(name, label, onclick) {
 
 let state = { items: [], labels: {} };
 
+// Initials on a colour of their own: Azure's pictures need a signed-in request.
+function avatar(name, state) {
+  const words = name.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  const initials = [words[0], words.length > 1 && words[words.length - 1]].filter(Boolean).map((w) => [...w][0]);
+  const hue = [...name].reduce((sum, c) => (sum * 31 + c.codePointAt(0)) % 360, 7);
+  const node = el("span", { className: "avatar", textContent: initials.join("").toUpperCase(), title: name });
+  node.style.background = `hsl(${hue} 45% 42%)`;
+  if (state) node.append(el("span", { className: "badge" }, state));
+  return node;
+}
+
 function row(item) {
+  const state_ = icon(item.icon, item.state.label);
   const node = el(
     "div",
     { className: "row", tabIndex: 0, draggable: !!state.board },
-    icon(item.icon, item.state.label),
+    item.person ? avatar(item.person, state_) : el("span", { className: "lead" }, state_),
     el(
       "div",
       { className: "text" },
@@ -232,29 +244,58 @@ function actionBar(actions) {
   return el("div", { className: "actions" }, ...nodes);
 }
 
+function detailRow(line) {
+  const lead = line.person ? avatar(line.person, line.icon && icon(line.icon)) : line.icon && icon(line.icon);
+  const head = (line.title || line.meta) &&
+    el(
+      "div",
+      {},
+      line.title && el("strong", { textContent: line.title }),
+      line.meta && el("span", { className: "meta", textContent: line.meta }),
+    );
+  return el(
+    "div",
+    { className: "line" },
+    lead,
+    el(
+      "div",
+      { className: "body" },
+      head,
+      line.text && el("div", { className: "words", textContent: line.text }),
+      ...line.replies.map((reply) =>
+        el("div", { className: "reply" }, avatar(reply.person), el("span", { className: "words", textContent: reply.text })),
+      ),
+      line.actions.length && el("div", { className: "links" }, ...line.actions.map(actionButton)),
+    ),
+  );
+}
+
 function drawDetail() {
   const detail = state.detail;
   const root = $("detail");
   if (!detail) return root.replaceChildren();
+  const [source, target] = detail.chips;
+  const chip = (name) => el("span", { className: "chip", textContent: name });
   const nodes = [
     el("h2", { textContent: detail.title }),
-    el("div", { className: "subtitle", textContent: detail.subtitle }),
-    el("div", { className: "labels" }, ...detail.marks.map((m) => el("span", {}, icon(m.icon), el("span", { textContent: m.label })))),
+    el(
+      "div",
+      { className: "byline" },
+      detail.person && avatar(detail.person),
+      el("span", { className: "subtitle", textContent: detail.subtitle }),
+      source && chip(source),
+      target && el("span", { className: "subtitle", textContent: "→" }),
+      target && chip(target),
+    ),
+    el("div", { className: "labels" }, ...detail.marks.map((m) => el("span", { className: "pill" }, icon(m.icon), el("span", { textContent: m.label })))),
     actionBar(detail.actions),
   ];
   for (const section of detail.sections) {
-    nodes.push(el("h3", { textContent: section.title }));
-    for (const line of section.rows) {
-      nodes.push(
-        el(
-          "div",
-          { className: "line" },
-          line.icon && icon(line.icon),
-          el("span", { textContent: line.text }),
-          ...line.actions.map(actionButton),
-        ),
-      );
-    }
+    const count = section.rows.length;
+    nodes.push(
+      el("h3", {}, el("span", { textContent: section.title }), count && el("span", { className: "count", textContent: count })),
+    );
+    nodes.push(...section.rows.map(detailRow));
     if (section.text) nodes.push(el("pre", { textContent: section.text }));
   }
   root.replaceChildren(...nodes);
@@ -280,6 +321,12 @@ function draw() {
     }),
   );
   $("toolbar").replaceChildren(...toolbar.map((a) => button(a.label, () => send({ op: "do", action: a.id }))));
+  if (state.account) {
+    const account = button("", () => send({ op: "do", action: "accounts" }), { className: "account", title: labels.account });
+    account.append(avatar(state.account), el("span", { textContent: state.account }));
+    account.setAttribute("aria-label", `${labels.account}: ${state.account}`);
+    $("toolbar").append(account);
+  }
   $("search").placeholder = labels.search || "";
   $("search").setAttribute("aria-label", labels.search || "");
   const refresh = iconButton("refresh", labels.refresh || "", () => send({ op: "refresh" }));

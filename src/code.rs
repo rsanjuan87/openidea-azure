@@ -54,6 +54,7 @@ pub fn list(scope: &Scope, filter: &str) -> Result<Vec<Item>, Problem> {
                     Mark::new("commit", "Commit"),
                 );
                 item.subtitle = author(c);
+                item.person = text(&c["author"]["name"]).to_owned();
                 item.checkout = checkout.clone();
                 item
             })
@@ -112,13 +113,19 @@ pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> 
         let commit = scope.invoke("git", "commits", &route, &[], None)?;
         detail.title = subject(&commit).to_owned();
         detail.subtitle = author(&commit);
+        detail.person = text(&commit["author"]["name"]).to_owned();
         detail.text(i18n::t("sec-description"), text(&commit["comment"]));
     } else if filter == "branches" {
         let found = commits(scope, repo, Some(id))?;
         let rows = array(&found["value"])
             .iter()
             .take(15)
-            .map(|c| Row::new(format!("{}\n{}", subject(c), author(c))).icon("commit"))
+            .map(|c| {
+                let mut row = Row::person(text(&c["author"]["name"]));
+                row.text = subject(c).to_owned();
+                row.meta = author(c);
+                row
+            })
             .collect();
         detail.rows(i18n::t("filter-commits"), rows);
     }
