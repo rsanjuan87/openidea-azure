@@ -1,0 +1,167 @@
+//! Runs the Azure CLI and reads what it answers.
+
+use openidea_plugin::{Error, Project, host};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum AzError {
+    Missing,
+    NoExtension,
+    NotLoggedIn,
+    Restricted,
+    Failed(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PullRequest {
+    pub id: u64,
+    pub title: String,
+    pub source: String,
+    pub target: String,
+    pub author: String,
+    pub draft: bool,
+    pub description: Option<String>,
+    pub source_commit: Option<String>,
+    pub target_commit: Option<String>,
+    pub votes: Vec<(String, i32)>,
+    pub web_url: String,
+}
+
+/// Turns what `az` printed on failure into something the user can act on.
+pub fn classify(stderr: &str) -> AzError {
+    let message = stderr.trim();
+    let lower = message.to_ascii_lowercase();
+    let has = |needle: &str| lower.contains(needle);
+    if has("requires the extension") || has("is misspelled or not recognized") {
+        AzError::NoExtension
+    } else if has("az login") || has("az devops login") || has("tf400813") {
+        AzError::NotLoggedIn
+    } else {
+        AzError::Failed(message.to_owned())
+    }
+}
+
+fn host_error(error: Error) -> AzError {
+    let message = error.to_string();
+    if message.contains("was not found on PATH") {
+        AzError::Missing
+    } else if message.contains("not trusted") {
+        AzError::Restricted
+    } else {
+        AzError::Failed(message)
+    }
+}
+
+/// Runs `az` with `args`, never letting it stop to ask a question.
+pub fn run(args: &[&str], project: Option<&Project>) -> Result<String, AzError> {
+    let command = host::Command::new("az")
+        .args(args)
+        .env("AZURE_EXTENSION_USE_DYNAMIC_INSTALL", "no")
+        .env("AZURE_CORE_NO_COLOR", "true");
+    let out = host::run_command(&command, project, None).map_err(host_error)?;
+    if out.status == Some(0) {
+        Ok(out.stdout)
+    } else {
+        Err(classify(&out.stderr))
+    }
+}
+
+pub fn json<T: DeserializeOwned>(args: &[&str], project: Option<&Project>) -> Result<T, AzError> {
+    let mut args = args.to_vec();
+    args.extend(["--output", "json"]);
+    let out = run(&args, project)?;
+    // Anything `az` says before the document (notices) is skipped.
+    let start = out
+        .match_indices(['{', '['])
+        .map(|(i, _)| i)
+        .find(|&i| i == 0 || out[..i].ends_with('\n'))
+        .unwrap_or(0);
+    serde_json::from_str(&out[start..]).map_err(|e| AzError::Failed(format!("az: {e}")))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawPullRequest {
+    pull_request_id: u64,
+    title: String,
+    source_ref_name: String,
+    target_ref_name: String,
+    created_by: RawPerson,
+    #[serde(default)]
+    is_draft: Option<bool>,
+    description: Option<String>,
+    last_merge_source_commit: Option<RawCommit>,
+    last_merge_target_commit: Option<RawCommit>,
+    #[serde(default)]
+    reviewers: Option<Vec<RawReviewer>>,
+    repository: RawRepository,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawPerson {
+    display_name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawCommit {
+    commit_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawReviewer {
+    display_name: String,
+    #[serde(default)]
+    vote: i32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawRepository {
+    web_url: Option<String>,
+}
+
+impl From<RawPullRequest> for PullRequest {
+    fn from(raw: RawPullRequest) -> Self {
+        let branch = |name: String| {
+            name.strip_prefix("refs/heads/")
+                .map(str::to_owned)
+                .unwrap_or(name)
+        };
+        let repository = raw.repository;
+        // `az repos pr list` leaves `webUrl` empty; the panel fills it in from the remote.
+        let web_url = repository
+            .web_url
+            .map(|url| format!("{url}/pullrequest/{}", raw.pull_request_id))
+            .unwrap_or_default();
+        Self {
+            id: raw.pull_request_id,
+            title: raw.title,
+            source: branch(raw.source_ref_name),
+            target: branch(raw.target_ref_name),
+            author: raw.created_by.display_name,
+            draft: raw.is_draft.unwrap_or(false),
+            description: raw.description,
+            source_commit: raw.last_merge_source_commit.map(|c| c.commit_id),
+            target_commit: raw.last_merge_target_commit.map(|c| c.commit_id),
+            votes: raw
+                .reviewers
+                .unwrap_or_default()
+                .into_iter()
+                .map(|r| (r.display_name, r.vote))
+                .collect(),
+            web_url,
+        }
+    }
+}
+
+pub fn pull_requests(
+    args: &[&str],
+    project: Option<&Project>,
+) -> Result<Vec<PullRequest>, AzError> {
+    let raw: Vec<RawPullRequest> = json(args, project)?;
+    Ok(raw.into_iter().map(PullRequest::from).collect())
+}
