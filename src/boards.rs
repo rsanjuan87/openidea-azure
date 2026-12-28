@@ -10,8 +10,18 @@ use openidea_plugin::Invocation;
 use serde_json::Value;
 
 /// The usual order of states; any other comes after, as first seen.
-const STATES: [&str; 10] =
-    ["New", "To Do", "Approved", "Committed", "Active", "Doing", "In Progress", "Resolved", "Done", "Closed"];
+const STATES: [&str; 10] = [
+    "New",
+    "To Do",
+    "Approved",
+    "Committed",
+    "Active",
+    "Doing",
+    "In Progress",
+    "Resolved",
+    "Done",
+    "Closed",
+];
 
 fn item(work: &Value) -> Item {
     let fields = &work["fields"];
@@ -21,7 +31,11 @@ fn item(work: &Value) -> Item {
     let title = format!("#{id} {}", text(&fields["System.Title"]));
     let mut item = Item::new(id, title, Mark::new("work-item", kind));
     let assigned = text(&fields["System.AssignedTo"]["displayName"]);
-    item.subtitle = [kind, state, assigned].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
+    item.subtitle = [kind, state, assigned]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ");
     item.column = state.to_owned();
     item.checkout = i18n::t("do-checkout").to_owned();
     item
@@ -40,7 +54,9 @@ pub fn columns(items: &[Item]) -> Vec<String> {
 
 pub fn list(scope: &Scope, filter: &str) -> Result<Vec<Item>, Problem> {
     let which = match filter {
-        "assigned" => "[System.AssignedTo] = @Me AND [System.State] <> 'Closed' AND [System.State] <> 'Removed'",
+        "assigned" => {
+            "[System.AssignedTo] = @Me AND [System.State] <> 'Closed' AND [System.State] <> 'Removed'"
+        }
         "recent" => "[System.ChangedDate] >= @Today - 14",
         _ => "[System.ChangedDate] >= @Today - 90 AND [System.State] <> 'Removed'",
     };
@@ -50,12 +66,25 @@ pub fn list(scope: &Scope, filter: &str) -> Result<Vec<Item>, Problem> {
         scope.name.replace('\'', "''")
     );
     let project = format!("--project={}", scope.name);
-    let found = scope.json(&["boards", "query", &scope.org(), &project, &format!("--wiql={wiql}")])?;
+    let found = scope.json(&[
+        "boards",
+        "query",
+        &scope.org(),
+        &project,
+        &format!("--wiql={wiql}"),
+    ])?;
     Ok(array(&found).iter().take(200).map(item).collect())
 }
 
 fn show(scope: &Scope, id: &str) -> Result<Value, AzError> {
-    scope.json(&["boards", "work-item", "show", &scope.org(), &format!("--id={id}"), "--expand=all"])
+    scope.json(&[
+        "boards",
+        "work-item",
+        "show",
+        &scope.org(),
+        &format!("--id={id}"),
+        "--expand=all",
+    ])
 }
 
 /// The branch a work item is linked to, from its `vstfs:///Git/Ref/...` link.
@@ -76,52 +105,104 @@ fn branch_name(id: &str, title: &str) -> String {
         .take(6)
         .map(str::to_lowercase)
         .collect();
-    format!("{id}-{}", words.join("-")).trim_end_matches('-').to_owned()
+    format!("{id}-{}", words.join("-"))
+        .trim_end_matches('-')
+        .to_owned()
 }
 
 pub fn detail(scope: &Scope, id: &str) -> Result<Detail, AzError> {
     let work = show(scope, id)?;
     let shown = item(&work);
-    let ids = ["checkout", "state", "assign-me", "assign", "add-comment", "edit-title", "browser", "copy-link", "delete"];
+    let ids = [
+        "checkout",
+        "state",
+        "assign-me",
+        "assign",
+        "add-comment",
+        "edit-title",
+        "browser",
+        "copy-link",
+        "delete",
+    ];
     let mut detail = Detail {
         title: shown.title,
         subtitle: shown.subtitle,
-        actions: ids.iter().map(|id| Action::new(id, i18n::t(&format!("do-{id}")))).collect(),
+        actions: ids
+            .iter()
+            .map(|id| Action::new(id, i18n::t(&format!("do-{id}"))))
+            .collect(),
         ..Default::default()
     };
     if let Some(branch) = linked_branch(&work) {
         detail.rows(i18n::t("sec-branch"), vec![Row::new(branch).icon("branch")]);
     }
-    detail.text(i18n::t("sec-description"), plain(text(&work["fields"]["System.Description"])));
+    detail.text(
+        i18n::t("sec-description"),
+        plain(text(&work["fields"]["System.Description"])),
+    );
     let route = [("project", scope.name.as_str()), ("workItemId", id)];
     let answer = scope.invoke("wit", "comments", &route, &[], None);
-    let comments = answer.as_ref().map(|a| array(&a["comments"])).unwrap_or_default();
+    let comments = answer
+        .as_ref()
+        .map(|a| array(&a["comments"]))
+        .unwrap_or_default();
     let rows = comments
         .iter()
-        .map(|c| Row::new(format!("{}: {}", text(&c["createdBy"]["displayName"]), plain(text(&c["text"])))).icon("comment"))
+        .map(|c| {
+            Row::new(format!(
+                "{}: {}",
+                text(&c["createdBy"]["displayName"]),
+                plain(text(&c["text"]))
+            ))
+            .icon("comment")
+        })
         .collect();
     detail.rows(i18n::t("sec-comments"), rows);
     Ok(detail)
 }
 
 fn update(scope: &Scope, id: &str, flag: &str) -> Result<After, AzError> {
-    scope.json(&["boards", "work-item", "update", &scope.org(), &format!("--id={id}"), flag])?;
+    scope.json(&[
+        "boards",
+        "work-item",
+        "update",
+        &scope.org(),
+        &format!("--id={id}"),
+        flag,
+    ])?;
     Ok(After::List)
 }
 
 pub fn act(scope: &Scope, request: &Request, ctx: &Invocation) -> Result<After, AzError> {
     let id = request.id;
-    let url = format!("{}/{}/_workitems/edit/{id}", scope.organization, encode(&scope.name));
+    let url = format!(
+        "{}/{}/_workitems/edit/{id}",
+        scope.organization,
+        encode(&scope.name)
+    );
     let project = format!("--project={}", scope.name);
     match request.action {
         "create" => {
-            let Some(kind) = pick("ask-type", &["Task", "Bug", "User Story", "Product Backlog Item", "Issue"]) else {
+            let Some(kind) = pick(
+                "ask-type",
+                &["Task", "Bug", "User Story", "Product Backlog Item", "Issue"],
+            ) else {
                 return Ok(After::Stay);
             };
-            let Some(title) = ask("ask-title", None) else { return Ok(After::Stay) };
+            let Some(title) = ask("ask-title", None) else {
+                return Ok(After::Stay);
+            };
             let kind = format!("--type={kind}");
             let title = format!("--title={title}");
-            scope.json(&["boards", "work-item", "create", &scope.org(), &project, &kind, &title])?;
+            scope.json(&[
+                "boards",
+                "work-item",
+                "create",
+                &scope.org(),
+                &project,
+                &kind,
+                &title,
+            ])?;
             return Ok(After::List);
         }
         "move" => return update(scope, id, &format!("--state={}", request.value)),
@@ -138,9 +219,15 @@ pub fn act(scope: &Scope, request: &Request, ctx: &Invocation) -> Result<After, 
         }
         "state" => {
             let work = show(scope, id)?;
-            let route = [("project", scope.name.as_str()), ("type", text(&work["fields"]["System.WorkItemType"]))];
+            let route = [
+                ("project", scope.name.as_str()),
+                ("type", text(&work["fields"]["System.WorkItemType"])),
+            ];
             let answer = scope.invoke("wit", "workItemTypeStates", &route, &[], None)?;
-            let states: Vec<&str> = array(&answer["value"]).iter().map(|s| text(&s["name"])).collect();
+            let states: Vec<&str> = array(&answer["value"])
+                .iter()
+                .map(|s| text(&s["name"]))
+                .collect();
             if let Some(state) = pick("ask-state", &states) {
                 return update(scope, id, &format!("--state={state}"));
             }
@@ -168,7 +255,15 @@ pub fn act(scope: &Scope, request: &Request, ctx: &Invocation) -> Result<After, 
         "delete" => {
             if confirm("confirm-delete", &format!("{} #{id}", scope.name)) {
                 let id = format!("--id={id}");
-                scope.json(&["boards", "work-item", "delete", &scope.org(), &project, &id, "--yes"])?;
+                scope.json(&[
+                    "boards",
+                    "work-item",
+                    "delete",
+                    &scope.org(),
+                    &project,
+                    &id,
+                    "--yes",
+                ])?;
                 return Ok(After::List);
             }
         }

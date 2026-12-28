@@ -63,8 +63,17 @@ pub fn azure() -> MockHost {
 
 /// Sends a message of the page and returns the page state the plugin answered.
 pub fn send(plugin: &mut AzureRepos, host: &MockHost, message: Value) -> Value {
-    plugin.handle(VIEW, ViewEvent::Message(message.to_string()), &host.invocation()).unwrap();
-    let (view, text) = host.view_messages().pop().expect("the plugin answered nothing");
+    plugin
+        .handle(
+            VIEW,
+            ViewEvent::Message(message.to_string()),
+            &host.invocation(),
+        )
+        .unwrap();
+    let (view, text) = host
+        .view_messages()
+        .pop()
+        .expect("the plugin answered nothing");
     assert_eq!(view, VIEW);
     serde_json::from_str(&text).unwrap()
 }
@@ -72,5 +81,8 @@ pub fn send(plugin: &mut AzureRepos, host: &MockHost, message: Value) -> Value {
 /// The `field` of every entry of the array `value`.
 pub fn all(value: &Value, field: &str) -> Vec<String> {
     let entries = value.as_array().cloned().unwrap_or_default();
-    entries.iter().map(|e| e[field].as_str().unwrap_or_default().to_owned()).collect()
+    entries
+        .iter()
+        .map(|e| e[field].as_str().unwrap_or_default().to_owned())
+        .collect()
 }

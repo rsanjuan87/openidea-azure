@@ -34,13 +34,21 @@ por defecto. En un repositorio con remoto de Azure, ambos salen del remoto.
 
 ## Qué hace
 
-- **Clonar:** fuente "Azure Repos" en el diálogo de clonar (usa la organización de los ajustes).
-- **Panel "Azure Repos":** pull requests activos, detalle y votos; crear.
-- **Menú de cada pull request:** ver cambios, checkout, aprobar, rechazar, abrir en el navegador.
-- **Comandos:** comprobar conexión, iniciar sesión e instalar la extensión.
-- **Si falta la extensión:** la notificación, el panel y la página de clonar ofrecen instalarla.
+Ventana inferior **Azure DevOps** con lista a la izquierda, panel de detalle a la derecha,
+iconos de estado y checkout en cada elemento.
 
-No completa ni fusiona pull requests, ni gestiona work items, pipelines, comentarios o permisos.
+| Pestaña | Lista y filtros | Acciones |
+| --- | --- | --- |
+| Pull requests | Activos, míos, para revisar, completados; marcas de conflicto, política y votos | Checkout, ver cambios, votar, autocompletar, completar (también saltando políticas), comentar, responder, resolver, revisores, work items, etiquetas, título, descripción, borrador, abandonar, crear |
+| Pipelines | Ejecuciones y pipelines | Etapas, logs, pruebas, aprobar o rechazar despliegues, lanzar, relanzar, cancelar, checkout del commit ejecutado |
+| Boards | Asignados, recientes, tablero con arrastre | Cambiar estado, asignar, comentar, título, crear, borrar, checkout de su rama (la vinculada o una nueva) |
+| Código | Ramas, etiquetas, commits | Checkout, abrir, copiar |
+
+- El checkout nunca fuerza: si tus cambios locales chocan, se muestra el error de git.
+- Clonar repositorios: diálogo *Clone Repository* del IDE.
+- **Agentes del IDE:** herramientas MCP para leer pull requests, work items, ejecuciones y logs,
+  y una para comentar un pull request.
+- **YAML:** sugerencias de claves y tareas en archivos `azure-pipelines*.yml`.
 
 ## Desarrollo
 
@@ -54,6 +62,10 @@ openidea-plugin link    # `openidea-plugin unlink` lo quita
 
 ## Sin comprobar todavía
 
-Nada se ha probado contra una organización real de Azure DevOps ni dentro de OpenIDEA: las pruebas
-usan el IDE y `az` simulados. Falta comprobar conexión, clonar, listar, ver cambios, checkout, crear
-y votar.
+Las pruebas simulan `az` y `git`. Falta comprobar dentro de OpenIDEA y contra un Azure DevOps real,
+en especial las llamadas `az devops invoke` (comentarios, etiquetas, etapas, logs, pruebas,
+aprobaciones, estados y commits), cuyos nombres de área y recurso salen de la API REST.
+
+Limitaciones: no se crean comentarios sobre una línea del diff (los existentes se ven con su
+archivo y línea); las acciones que envían datos usan `/dev/stdin`, así que no funcionarán con el
+proyecto en Windows; Azure DevOps Server (instalación local) no está contemplado.

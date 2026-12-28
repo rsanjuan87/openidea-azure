@@ -112,7 +112,11 @@ pub fn run(args: &[&str], project: Option<&Project>) -> Result<String, AzError> 
     run_with_input(args, project, None)
 }
 
-fn run_with_input(args: &[&str], project: Option<&Project>, stdin: Option<&str>) -> Result<String, AzError> {
+fn run_with_input(
+    args: &[&str],
+    project: Option<&Project>,
+    stdin: Option<&str>,
+) -> Result<String, AzError> {
     let _task = task();
     let mut env = ENV.to_vec();
     let out = loop {
@@ -180,7 +184,12 @@ pub fn json_with_input<T: DeserializeOwned>(
         .find(|&i| i == 0 || out[..i].ends_with('\n'))
         .unwrap_or(0);
     let document = out[start..].trim();
-    serde_json::from_str(if document.is_empty() { "null" } else { document }).map_err(|e| AzError::Failed(format!("az: {e}")))
+    serde_json::from_str(if document.is_empty() {
+        "null"
+    } else {
+        document
+    })
+    .map_err(|e| AzError::Failed(format!("az: {e}")))
 }
 
 #[derive(Deserialize)]

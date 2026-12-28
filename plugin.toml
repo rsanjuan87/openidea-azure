@@ -1,6 +1,6 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.1.0"
+version = "0.2.0"
 description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
 categories = ["vcs"]
 engines.openidea = "^1.24"
@@ -16,18 +16,18 @@ schema = "settings.schema.json"
 
 [[contributes.commands]]
 id = "check-connection"
-title = "Azure Repos: Check Connection"
-category = "Azure Repos"
+title = "Azure DevOps: Check Connection"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "login"
-title = "Azure Repos: Sign In (az login)"
-category = "Azure Repos"
+title = "Azure DevOps: Sign In (az login)"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "open-in-browser"
-title = "Azure Repos: Open Pull Request in Browser"
-category = "Azure Repos"
+title = "Azure DevOps: Open Pull Request in Browser"
+category = "Azure DevOps"
 
 [[contributes.views]]
 id = "devops"
@@ -37,56 +37,109 @@ web = "app/index.html"
 
 [[contributes.commands]]
 id = "show-changes"
-title = "Azure Repos: Show Pull Request Changes"
-category = "Azure Repos"
+title = "Azure DevOps: Show Pull Request Changes"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "checkout"
-title = "Azure Repos: Check Out Pull Request"
-category = "Azure Repos"
+title = "Azure DevOps: Check Out Pull Request"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "create"
-title = "Azure Repos: New Pull Request"
-category = "Azure Repos"
+title = "Azure DevOps: New Pull Request"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "approve"
-title = "Azure Repos: Approve Pull Request"
-category = "Azure Repos"
+title = "Azure DevOps: Approve Pull Request"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "reject"
-title = "Azure Repos: Reject Pull Request"
-category = "Azure Repos"
+title = "Azure DevOps: Reject Pull Request"
+category = "Azure DevOps"
 
 [[contributes.cloneSources]]
 id = "azure"
-label = "Azure Repos"
+label = "Azure DevOps"
 icon = "branch"
 web = "clone/index.html"
 
 [[contributes.commands]]
 id = "login-device"
-title = "Azure Repos: Sign In with Device Code (SSH)"
-category = "Azure Repos"
+title = "Azure DevOps: Sign In with Device Code (SSH)"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "install-extension"
-title = "Azure Repos: Install Azure DevOps Extension"
-category = "Azure Repos"
+title = "Azure DevOps: Install Azure DevOps Extension"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "unlock-keychain"
-title = "Azure Repos: Unlock macOS Keychain"
-category = "Azure Repos"
+title = "Azure DevOps: Unlock macOS Keychain"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "copy-command"
-title = "Azure Repos: Copy Fix Command"
-category = "Azure Repos"
+title = "Azure DevOps: Copy Fix Command"
+category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "copy-diagnostics"
-title = "Azure Repos: Copy Diagnostic Commands"
-category = "Azure Repos"
+title = "Azure DevOps: Copy Diagnostic Commands"
+category = "Azure DevOps"
+
+[[contributes.providers]]
+kinds = ["completion"]
+languages = ["yaml"]
+
+[[contributes.mcpTools]]
+name = "list_pull_requests"
+description = "Active pull requests of this project's Azure DevOps repository"
+inputSchema = "tools/list_pull_requests.json"
+readOnly = true
+destructive = false
+
+[[contributes.mcpTools]]
+name = "get_pull_request"
+description = "One pull request: checks, reviewers, work items, comments and description"
+inputSchema = "tools/get_pull_request.json"
+readOnly = true
+destructive = false
+
+[[contributes.mcpTools]]
+name = "comment_pull_request"
+description = "Start a comment thread on an Azure DevOps pull request"
+inputSchema = "tools/comment_pull_request.json"
+readOnly = false
+destructive = false
+
+[[contributes.mcpTools]]
+name = "list_work_items"
+description = "Azure DevOps work items assigned to the signed-in person"
+inputSchema = "tools/list_work_items.json"
+readOnly = true
+destructive = false
+
+[[contributes.mcpTools]]
+name = "get_work_item"
+description = "One Azure DevOps work item with its description and comments"
+inputSchema = "tools/get_work_item.json"
+readOnly = true
+destructive = false
+
+[[contributes.mcpTools]]
+name = "list_pipeline_runs"
+description = "Recent Azure Pipelines runs with their state"
+inputSchema = "tools/list_pipeline_runs.json"
+readOnly = true
+destructive = false
+
+[[contributes.mcpTools]]
+name = "get_run_log"
+description = "The last lines of one log of a pipeline run"
+inputSchema = "tools/get_run_log.json"
+readOnly = true
+destructive = false

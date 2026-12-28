@@ -73,14 +73,28 @@ fn copying_puts_the_exact_command_in_the_clipboard() {
 fn a_locked_macos_keychain_can_be_unlocked_from_the_page() {
     let host = failing(LOCKED);
     let mut plugin = AzureRepos::default();
-    assert_eq!(offered(&host, &mut plugin), ["unlock-keychain", "login-device"]);
+    assert_eq!(
+        offered(&host, &mut plugin),
+        ["unlock-keychain", "login-device"]
+    );
     let press = |plugin: &mut AzureRepos, message: &str| {
-        plugin.handle(VIEW, ViewEvent::Message(message.into()), &host.invocation()).unwrap();
+        plugin
+            .handle(VIEW, ViewEvent::Message(message.into()), &host.invocation())
+            .unwrap();
     };
     press(&mut plugin, r#"{"op":"do","action":"unlock-keychain"}"#);
-    assert_eq!((host.terminals()[0].program.as_str(), host.terminals()[0].args.len()), ("security", 1));
+    assert_eq!(
+        (
+            host.terminals()[0].program.as_str(),
+            host.terminals()[0].args.len()
+        ),
+        ("security", 1)
+    );
     press(&mut plugin, r#"{"op":"copy","id":"unlock-keychain"}"#);
-    assert_eq!(host.clipboard().as_deref(), Some("security unlock-keychain"));
+    assert_eq!(
+        host.clipboard().as_deref(),
+        Some("security unlock-keychain")
+    );
 }
 
 #[test]

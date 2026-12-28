@@ -146,7 +146,11 @@ pub fn checkout_new(branch: &str, ctx: &Invocation) {
 
 fn report_checkout(done: Result<(), String>, what: &str) {
     match done {
-        Ok(()) => host::notify(NotificationLevel::Info, TITLE, &format!("{} {what}", i18n::t("checked-out"))),
+        Ok(()) => host::notify(
+            NotificationLevel::Info,
+            TITLE,
+            &format!("{} {what}", i18n::t("checked-out")),
+        ),
         Err(error) => warn(&error),
     }
 }
@@ -221,7 +225,9 @@ fn ask_new(repo: &AzureRepo, project: &Project) -> Option<Vec<String>> {
 
 /// Votes after confirming; `vote` is the page's or command's word for it.
 pub fn vote(pr: &PullRequest, vote: &str, repo: Option<&AzureRepo>, ctx: &Invocation) -> bool {
-    let (Some(project), Some(repo)) = (ctx.project(), repo) else { return false };
+    let (Some(project), Some(repo)) = (ctx.project(), repo) else {
+        return false;
+    };
     let (question, value) = match vote {
         "approve" => ("confirm-approve", "approve"),
         "suggest" => ("confirm-suggest", "approve-with-suggestions"),
@@ -229,7 +235,10 @@ pub fn vote(pr: &PullRequest, vote: &str, repo: Option<&AzureRepo>, ctx: &Invoca
         "reset" => ("confirm-reset", "reset"),
         _ => ("confirm-reject", "reject"),
     };
-    let summary = format!("{}/{}\n#{} {}", repo.project, repo.repository, pr.id, pr.title);
+    let summary = format!(
+        "{}/{}\n#{} {}",
+        repo.project, repo.repository, pr.id, pr.title
+    );
     if !host::confirm(i18n::t(question), &summary).unwrap_or(false) {
         return false;
     }

@@ -38,7 +38,11 @@ impl Panel {
             return self.fail(i18n::t("no-azure-remote").to_owned());
         };
         let config = config::effective(Some(repo.clone()));
-        let status = if self.filter == "completed" { "completed" } else { "active" };
+        let status = if self.filter == "completed" {
+            "completed"
+        } else {
+            "active"
+        };
         let mut args = vec![
             "repos".to_owned(),
             "pr".to_owned(),
@@ -55,7 +59,10 @@ impl Panel {
             _ => None,
         };
         if let Some(flag) = person {
-            match az::json::<String>(&["account", "show", "--query", "user.name"], project.as_ref()) {
+            match az::json::<String>(
+                &["account", "show", "--query", "user.name"],
+                project.as_ref(),
+            ) {
                 Ok(name) => args.push(format!("{flag}={name}")),
                 Err(error) => return self.fail_az(&error),
             }
@@ -102,7 +109,6 @@ impl Panel {
         };
         self.prs.iter().find(|pr| pr.id == id)
     }
-
 }
 
 fn current(ctx: &Invocation) -> (Option<String>, Option<AzureRepo>) {

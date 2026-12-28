@@ -37,13 +37,19 @@ pub struct Problem {
 
 impl From<az::AzError> for Problem {
     fn from(error: az::AzError) -> Self {
-        Self { text: i18n::explain(&error), fixes: fix::for_error(&error) }
+        Self {
+            text: i18n::explain(&error),
+            fixes: fix::for_error(&error),
+        }
     }
 }
 
 impl Problem {
     pub fn new(text: impl Into<String>) -> Self {
-        Self { text: text.into(), fixes: Vec::new() }
+        Self {
+            text: text.into(),
+            fixes: Vec::new(),
+        }
     }
 }
 
@@ -68,15 +74,23 @@ impl App {
 
     fn filter(&self) -> &str {
         let chosen = &self.filters[self.tab];
-        if chosen.is_empty() { filters(self.tab())[0] } else { chosen }
+        if chosen.is_empty() {
+            filters(self.tab())[0]
+        } else {
+            chosen
+        }
     }
 
     pub fn handle(&mut self, message: &str, panel: &mut Panel, ctx: &Invocation) {
-        let Ok(message) = serde_json::from_str::<Message>(message) else { return };
+        let Ok(message) = serde_json::from_str::<Message>(message) else {
+            return;
+        };
         match message.op.as_str() {
             "ready" | "refresh" => self.load(panel, ctx),
             "tab" => {
-                let Some(tab) = TABS.iter().position(|t| *t == message.tab) else { return };
+                let Some(tab) = TABS.iter().position(|t| *t == message.tab) else {
+                    return;
+                };
                 self.tab = tab;
                 self.selected = None;
                 self.load(panel, ctx);
@@ -87,6 +101,9 @@ impl App {
                 self.load(panel, ctx);
             }
             "select" => {
+                if self.tab() == "prs" {
+                    panel.selected = message.id.parse().ok();
+                }
                 self.selected = Some(message.id);
                 self.load_detail(panel, ctx);
             }
@@ -128,7 +145,9 @@ impl App {
         } else {
             match Scope::of(ctx) {
                 None => Err(Problem::new(i18n::t("no-organization"))),
-                Some(scope) if scope.name.is_empty() && tab != "code" => Err(Problem::new(i18n::t("no-project"))),
+                Some(scope) if scope.name.is_empty() && tab != "code" => {
+                    Err(Problem::new(i18n::t("no-project")))
+                }
                 Some(scope) => self.list_of(&scope),
             }
         };
@@ -137,7 +156,8 @@ impl App {
                 if items.is_empty() {
                     self.message = Some(i18n::t("nothing").to_owned());
                 }
-                self.board = (tab == "boards" && self.filter() == "board").then(|| boards::columns(&items));
+                self.board =
+                    (tab == "boards" && self.filter() == "board").then(|| boards::columns(&items));
                 self.items = items;
             }
             Err(problem) => return self.fail(problem),
@@ -161,7 +181,9 @@ impl App {
 
     fn load_detail(&mut self, panel: &mut Panel, ctx: &Invocation) {
         self.detail = None;
-        let Some(id) = self.selected.clone() else { return };
+        let Some(id) = self.selected.clone() else {
+            return;
+        };
         let Some(scope) = Scope::of(ctx) else { return };
         let filter = self.filter().to_owned();
         let detail = match self.tab() {
@@ -186,17 +208,27 @@ impl App {
 
     fn act(&mut self, message: &Message, panel: &mut Panel, ctx: &Invocation) -> After {
         let Some(scope) = Scope::of(ctx) else {
-            host::notify(NotificationLevel::Warning, crate::TITLE, i18n::t("no-organization"));
+            host::notify(
+                NotificationLevel::Warning,
+                crate::TITLE,
+                i18n::t("no-organization"),
+            );
             return After::Stay;
         };
-        let request = Request { action: &message.action, id: &message.id, value: &message.value };
+        let request = Request {
+            action: &message.action,
+            id: &message.id,
+            value: &message.value,
+        };
         let filter = self.filter().to_owned();
         let done = match self.tab() {
             "prs" => prs::act(panel, &scope, &request, ctx),
-            "pipelines" if request.action == "log" => pipelines::log(&scope, request.id, request.value).map(|text| {
-                self.section(i18n::t("sec-log"), text);
-                After::Stay
-            }),
+            "pipelines" if request.action == "log" => {
+                pipelines::log(&scope, request.id, request.value).map(|text| {
+                    self.section(i18n::t("sec-log"), text);
+                    After::Stay
+                })
+            }
             "pipelines" => pipelines::act(&scope, &filter, &request, ctx),
             "boards" => boards::act(&scope, &request, ctx),
             _ => code::act(&scope, &filter, &request, ctx),

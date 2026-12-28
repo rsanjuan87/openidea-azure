@@ -31,7 +31,10 @@ fn answering(host: &MockHost, pr: String) {
 }
 
 fn conflicting() -> String {
-    PR.replace(r#""isDraft":false,"#, r#""isDraft":false,"mergeStatus":"conflicts","status":"active","#)
+    PR.replace(
+        r#""isDraft":false,"#,
+        r#""isDraft":false,"mergeStatus":"conflicts","status":"active","#,
+    )
 }
 
 #[test]
@@ -39,13 +42,22 @@ fn lists_pull_requests_with_state_icons() {
     let host = azure();
     answering(&host, conflicting());
     let page = send(&mut AzureRepos::default(), &host, json!({"op":"ready"}));
-    assert_eq!(all(&page["tabs"], "id"), ["prs", "pipelines", "boards", "code"]);
+    assert_eq!(
+        all(&page["tabs"], "id"),
+        ["prs", "pipelines", "boards", "code"]
+    );
     let item = &page["items"][0];
-    assert_eq!((item["id"].as_str(), item["icon"].as_str()), (Some("7"), Some("pr-open")));
+    assert_eq!(
+        (item["id"].as_str(), item["icon"].as_str()),
+        (Some("7"), Some("pr-open"))
+    );
     assert_eq!(all(&item["marks"], "icon"), ["conflict", "ok"]);
     assert_eq!(item["subtitle"], "feature/x → main · Ana");
     assert!(page["detail"].is_null());
-    assert!(!item["checkout"].as_str().unwrap().is_empty(), "the row offers checkout");
+    assert!(
+        !item["checkout"].as_str().unwrap().is_empty(),
+        "the row offers checkout"
+    );
 }
 
 #[test]
@@ -67,14 +79,40 @@ fn selecting_a_pull_request_fills_the_detail_panel() {
     assert_eq!(page["selected"], "7");
     assert_eq!(all(&detail["marks"], "icon")[0], "conflict");
     let titles = all(&detail["sections"], "title");
-    for key in ["sec-checks", "sec-reviewers", "sec-work-items", "sec-comments", "sec-description"] {
-        assert!(titles.contains(&i18n::t(key).to_string()), "{key} in {titles:?}");
+    for key in [
+        "sec-checks",
+        "sec-reviewers",
+        "sec-work-items",
+        "sec-comments",
+        "sec-description",
+    ] {
+        assert!(
+            titles.contains(&i18n::t(key).to_string()),
+            "{key} in {titles:?}"
+        );
     }
     let text = detail.to_string();
-    assert!(text.contains("Build") && text.contains("Luis") && text.contains("#4012 Login") && text.contains("Why?"));
+    assert!(
+        text.contains("Build")
+            && text.contains("Luis")
+            && text.contains("#4012 Login")
+            && text.contains("Why?")
+    );
     assert!(!text.contains("pushed"), "system threads are left out");
-    for action in ["checkout", "show-changes", "approve", "reject", "complete", "comment", "browser", "copy-link"] {
-        assert!(all(&detail["actions"], "id").iter().any(|a| a == action), "{action}");
+    for action in [
+        "checkout",
+        "show-changes",
+        "approve",
+        "reject",
+        "complete",
+        "comment",
+        "browser",
+        "copy-link",
+    ] {
+        assert!(
+            all(&detail["actions"], "id").iter().any(|a| a == action),
+            "{action}"
+        );
     }
 }
 
@@ -85,8 +123,15 @@ fn the_checkout_button_switches_branch() {
     host.on_process("git", |_, _| Ok(ok("")));
     let mut plugin = AzureRepos::default();
     send(&mut plugin, &host, json!({"op":"ready"}));
-    send(&mut plugin, &host, json!({"op":"do","action":"checkout","id":"7"}));
-    assert_eq!(runs(&host, "git")[0], "fetch origin +refs/heads/feature/x:refs/remotes/origin/feature/x");
+    send(
+        &mut plugin,
+        &host,
+        json!({"op":"do","action":"checkout","id":"7"}),
+    );
+    assert_eq!(
+        runs(&host, "git")[0],
+        "fetch origin +refs/heads/feature/x:refs/remotes/origin/feature/x"
+    );
     assert!(runs(&host, "git").contains(&"switch feature/x".to_string()));
 }
 
@@ -102,9 +147,18 @@ fn filters_ask_azure_for_the_signed_in_person() {
         ("completed", "--status=completed"),
     ] {
         let page = send(&mut plugin, &host, json!({"op":"filter","value":filter}));
-        let last = runs(&host, "az").into_iter().rfind(|r| r.starts_with("repos pr list")).unwrap();
+        let last = runs(&host, "az")
+            .into_iter()
+            .rfind(|r| r.starts_with("repos pr list"))
+            .unwrap();
         assert!(last.contains(expected), "{last}");
-        assert!(page["filters"].as_array().unwrap().iter().any(|f| f["id"] == filter && f["active"] == true));
+        assert!(
+            page["filters"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|f| f["id"] == filter && f["active"] == true)
+        );
     }
 }
 
@@ -115,7 +169,10 @@ fn a_failure_is_shown_with_the_commands_that_fix_it() {
     let page = send(&mut AzureRepos::default(), &host, json!({"op":"ready"}));
     let message = page["message"].as_str().unwrap();
     assert!(message.starts_with(&i18n::explain(&AzError::NotLoggedIn("x".into()))[..10]));
-    assert_eq!(all(&page["commands"], "line"), ["az login --use-device-code", "az login"]);
+    assert_eq!(
+        all(&page["commands"], "line"),
+        ["az login --use-device-code", "az login"]
+    );
 }
 
 #[test]
@@ -124,4 +181,19 @@ fn says_when_there_is_no_azure_remote() {
     host.set_vcs_remotes(&[("origin", "https://github.com/a/b.git")]);
     let page = send(&mut AzureRepos::default(), &host, json!({"op":"ready"}));
     assert_eq!(page["message"], Value::from(i18n::t("no-azure-remote")));
+}
+
+#[test]
+fn palette_commands_act_on_the_pull_request_selected_in_the_page() {
+    use openidea_plugin::Plugin;
+    let host = azure();
+    answering(&host, conflicting());
+    host.on_process("git", |_, _| Ok(ok("")));
+    let mut plugin = AzureRepos::default();
+    send(&mut plugin, &host, json!({"op":"ready"}));
+    send(&mut plugin, &host, json!({"op":"select","id":"7"}));
+    plugin
+        .run_command("checkout", &host.invocation(), None)
+        .unwrap();
+    assert!(runs(&host, "git").contains(&"switch feature/x".to_string()));
 }

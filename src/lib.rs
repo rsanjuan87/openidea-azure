@@ -1,25 +1,29 @@
 pub mod actions;
+pub mod ai;
 pub mod app;
-pub mod boards;
-pub mod code;
-pub mod pipelines;
 pub mod az;
-pub mod scope;
-pub mod util;
-pub mod prs;
-pub mod model;
+pub mod boards;
 pub mod clone;
+pub mod code;
 pub mod config;
 pub mod fix;
 pub mod i18n;
+pub mod model;
 pub mod panel;
+pub mod pipelines;
+pub mod prs;
 pub mod remote;
+pub mod scope;
+pub mod util;
+pub mod yaml;
 
 use fix::Fix;
+use openidea_plugin::providers::{CompletionItem, Document, Providers};
 use openidea_plugin::views::{View, ViewEvent, Viewport, Views};
 use openidea_plugin::{Error, Invocation, NotificationLevel, Plugin, host, register_plugin};
+use openidea_plugin::{McpProvider, Position};
 
-const TITLE: &str = "Azure Repos";
+const TITLE: &str = "Azure DevOps";
 
 #[derive(Default)]
 pub struct AzureRepos {
@@ -125,12 +129,19 @@ fn check_connection(ctx: &Invocation) {
 }
 
 impl Views for AzureRepos {
-    fn render(&mut self, view: &str, _viewport: Option<Viewport>, _ctx: &Invocation) -> Result<View, Error> {
+    fn render(
+        &mut self,
+        view: &str,
+        _viewport: Option<Viewport>,
+        _ctx: &Invocation,
+    ) -> Result<View, Error> {
         Err(Error::NotFound(view.into()))
     }
 
     fn handle(&mut self, view: &str, event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
-        let ViewEvent::Message(message) = event else { return Ok(()) };
+        let ViewEvent::Message(message) = event else {
+            return Ok(());
+        };
         match view {
             clone::VIEW => clone::handle_message(&message),
             app::VIEW => self.app.handle(&message, &mut self.panel, ctx),
@@ -140,4 +151,21 @@ impl Views for AzureRepos {
     }
 }
 
-register_plugin!(AzureRepos, views);
+impl McpProvider for AzureRepos {
+    fn call(&mut self, tool: &str, arguments: &str, ctx: &Invocation) -> Result<String, Error> {
+        ai::call(tool, arguments, ctx)
+    }
+}
+
+impl Providers for AzureRepos {
+    fn completion(
+        &mut self,
+        doc: &Document,
+        at: Position,
+        _trigger: Option<&str>,
+    ) -> Vec<CompletionItem> {
+        yaml::completion(doc, at)
+    }
+}
+
+register_plugin!(AzureRepos, views, mcp, providers);

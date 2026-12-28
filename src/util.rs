@@ -13,7 +13,11 @@ pub fn text(value: &Value) -> &str {
 }
 
 pub fn ask(key: &str, value: Option<&str>) -> Option<String> {
-    host::input(i18n::t(key), value).ok().flatten().map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
+    host::input(i18n::t(key), value)
+        .ok()
+        .flatten()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
 }
 
 pub fn confirm(key: &str, about: &str) -> bool {
@@ -46,7 +50,9 @@ pub fn link(action: &str, url: &str) -> bool {
 pub fn encode(text: &str) -> String {
     text.bytes()
         .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
             _ => format!("%{b:02X}"),
         })
         .collect()
@@ -57,7 +63,9 @@ pub fn decode(text: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        let hex = bytes.get(i + 1..i + 3).and_then(|h| std::str::from_utf8(h).ok());
+        let hex = bytes
+            .get(i + 1..i + 3)
+            .and_then(|h| std::str::from_utf8(h).ok());
         match hex.and_then(|h| u8::from_str_radix(h, 16).ok()) {
             Some(byte) if bytes[i] == b'%' => {
                 out.push(byte);
@@ -80,8 +88,15 @@ pub fn plain(html: &str) -> String {
         match (&mut tag, c) {
             (None, '<') => tag = Some(String::new()),
             (Some(name), '>') => {
-                let name = name.trim_start_matches('/').split([' ', '/']).next().unwrap_or_default();
-                if matches!(name, "br" | "p" | "div" | "li" | "tr") && !out.is_empty() && !out.ends_with('\n') {
+                let name = name
+                    .trim_start_matches('/')
+                    .split([' ', '/'])
+                    .next()
+                    .unwrap_or_default();
+                if matches!(name, "br" | "p" | "div" | "li" | "tr")
+                    && !out.is_empty()
+                    && !out.ends_with('\n')
+                {
                     out.push('\n');
                 }
                 tag = None;
@@ -90,6 +105,13 @@ pub fn plain(html: &str) -> String {
             (None, c) => out.push(c),
         }
     }
-    let out = out.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">");
-    out.replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&").trim().to_owned()
+    let out = out
+        .replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">");
+    out.replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&")
+        .trim()
+        .to_owned()
 }

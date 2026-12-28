@@ -11,7 +11,10 @@ pub struct Mark {
 
 impl Mark {
     pub fn new(icon: &'static str, label: impl Into<String>) -> Self {
-        Self { icon, label: label.into() }
+        Self {
+            icon,
+            label: label.into(),
+        }
     }
 }
 
@@ -31,7 +34,13 @@ pub struct Item {
 
 impl Item {
     pub fn new(id: impl Into<String>, title: impl Into<String>, state: Mark) -> Self {
-        Self { id: id.into(), title: title.into(), icon: state.icon, state, ..Default::default() }
+        Self {
+            id: id.into(),
+            title: title.into(),
+            icon: state.icon,
+            state,
+            ..Default::default()
+        }
     }
 }
 
@@ -45,7 +54,11 @@ pub struct Action {
 
 impl Action {
     pub fn new(id: &'static str, label: impl Into<String>) -> Self {
-        Self { id, label: label.into(), value: String::new() }
+        Self {
+            id,
+            label: label.into(),
+            value: String::new(),
+        }
     }
 
     pub fn value(mut self, value: impl Into<String>) -> Self {
@@ -63,7 +76,10 @@ pub struct Row {
 
 impl Row {
     pub fn new(text: impl Into<String>) -> Self {
-        Self { text: text.into(), ..Default::default() }
+        Self {
+            text: text.into(),
+            ..Default::default()
+        }
     }
 
     pub fn icon(mut self, icon: &'static str) -> Self {
@@ -97,14 +113,22 @@ pub struct Detail {
 impl Detail {
     pub fn rows(&mut self, title: &str, rows: Vec<Row>) {
         if !rows.is_empty() {
-            self.sections.push(Section { title: title.to_owned(), rows, text: String::new() });
+            self.sections.push(Section {
+                title: title.to_owned(),
+                rows,
+                text: String::new(),
+            });
         }
     }
 
     pub fn text(&mut self, title: &str, text: impl Into<String>) {
         let text = text.into();
         if !text.trim().is_empty() {
-            self.sections.push(Section { title: title.to_owned(), rows: Vec::new(), text });
+            self.sections.push(Section {
+                title: title.to_owned(),
+                rows: Vec::new(),
+                text,
+            });
         }
     }
 }

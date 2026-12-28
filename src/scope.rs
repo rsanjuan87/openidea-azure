@@ -19,7 +19,10 @@ pub struct Scope {
 impl Scope {
     pub fn of(ctx: &Invocation) -> Option<Self> {
         let project = ctx.project();
-        let remotes = project.as_ref().and_then(|p| p.vcs_remotes().ok()).unwrap_or_default();
+        let remotes = project
+            .as_ref()
+            .and_then(|p| p.vcs_remotes().ok())
+            .unwrap_or_default();
         let named = remote::pick_named(&remotes);
         let repo = named.as_ref().map(|(_, repo)| repo.clone());
         let config = config::effective(repo.clone());

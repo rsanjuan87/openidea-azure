@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "properties": {
+    "run": {
+      "type": "integer"
+    },
+    "log": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run",
+    "log"
+  ],
+  "additionalProperties": false
+}

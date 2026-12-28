@@ -45,13 +45,20 @@ pub fn list(panel: &mut Panel, filter: &str, ctx: &Invocation) -> Result<Vec<Ite
     panel.filter = filter.to_owned();
     panel.refresh(ctx);
     if let Some(problem) = &panel.problem {
-        return Err(Problem { text: problem.clone(), fixes: panel.fixes.clone() });
+        return Err(Problem {
+            text: problem.clone(),
+            fixes: panel.fixes.clone(),
+        });
     }
     Ok(panel
         .prs
         .iter()
         .map(|pr| {
-            let mut item = Item::new(pr.id.to_string(), format!("#{} {}", pr.id, pr.title), state(pr));
+            let mut item = Item::new(
+                pr.id.to_string(),
+                format!("#{} {}", pr.id, pr.title),
+                state(pr),
+            );
             item.subtitle = format!("{} → {} · {}", pr.source, pr.target, pr.author);
             item.marks = marks(pr);
             item.checkout = i18n::t("do-checkout").to_owned();
@@ -63,12 +70,22 @@ pub fn list(panel: &mut Panel, filter: &str, ctx: &Invocation) -> Result<Vec<Ite
 /// The route of a REST call about this pull request.
 fn route<'a>(scope: &'a Scope, pr: &'a PullRequest, id: &'a str) -> [(&'a str, &'a str); 3] {
     let repo = scope.repo.as_ref().map_or("", |r| r.repository.as_str());
-    let repository = if pr.repository_id.is_empty() { repo } else { &pr.repository_id };
-    [("project", &scope.name), ("repositoryId", repository), ("pullRequestId", id)]
+    let repository = if pr.repository_id.is_empty() {
+        repo
+    } else {
+        &pr.repository_id
+    };
+    [
+        ("project", &scope.name),
+        ("repositoryId", repository),
+        ("pullRequestId", id),
+    ]
 }
 
 pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detail>, AzError> {
-    let Some(pr) = panel.find(Some(id)).cloned() else { return Ok(None) };
+    let Some(pr) = panel.find(Some(id)).cloned() else {
+        return Ok(None);
+    };
     let org = scope.org();
     let id_arg = format!("--id={}", pr.id);
     let mut detail = Detail {
@@ -78,13 +95,18 @@ pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detai
         actions: actions_of(&pr),
         sections: Vec::new(),
     };
-    detail.marks.insert(if detail.marks.is_empty() { 0 } else { 1 }.min(detail.marks.len()), state(&pr));
+    detail.marks.insert(
+        if detail.marks.is_empty() { 0 } else { 1 }.min(detail.marks.len()),
+        state(&pr),
+    );
 
     let policies = scope.json(&["repos", "pr", "policy", "list", &org, &id_arg])?;
     let checks = array(&policies)
         .iter()
         .map(|p| {
-            let name = p["configuration"]["type"]["displayName"].as_str().unwrap_or_default();
+            let name = p["configuration"]["type"]["displayName"]
+                .as_str()
+                .unwrap_or_default();
             let blocking = p["configuration"]["isBlocking"].as_bool().unwrap_or(false);
             let status = p["status"].as_str().unwrap_or_default();
             let icon = match status {
@@ -92,7 +114,11 @@ pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detai
                 "rejected" | "broken" => "fail",
                 _ => "pending",
             };
-            let optional = if blocking { String::new() } else { format!(" ({})", i18n::t("optional")) };
+            let optional = if blocking {
+                String::new()
+            } else {
+                format!(" ({})", i18n::t("optional"))
+            };
             Row::new(format!("{name}{optional}")).icon(icon)
         })
         .collect();
@@ -125,12 +151,46 @@ pub fn detail(panel: &mut Panel, scope: &Scope, id: &str) -> Result<Option<Detai
     detail.rows(i18n::t("sec-work-items"), work_items);
 
     let number = pr.id.to_string();
-    let threads = scope.invoke("git", "pullRequestThreads", &route(scope, &pr, &number), &[], None)?;
-    let comments = array(&threads["value"]).iter().filter_map(thread_row).collect();
+    let threads = scope.invoke(
+        "git",
+        "pullRequestThreads",
+        &route(scope, &pr, &number),
+        &[],
+        None,
+    )?;
+    let comments = array(&threads["value"])
+        .iter()
+        .filter_map(thread_row)
+        .collect();
     detail.rows(i18n::t("sec-comments"), comments);
 
-    detail.text(i18n::t("sec-description"), pr.description.clone().unwrap_or_default());
+    detail.text(
+        i18n::t("sec-description"),
+        pr.description.clone().unwrap_or_default(),
+    );
     Ok(Some(detail))
+}
+
+/// Starts a comment thread on a listed pull request.
+pub fn comment(panel: &Panel, scope: &Scope, id: &str, text: &str) -> Result<(), AzError> {
+    let Some(pr) = panel.find(Some(id)) else {
+        return Err(AzError::Failed(format!("no active pull request {id}")));
+    };
+    let number = pr.id.to_string();
+    let body = new_thread(text);
+    scope
+        .invoke(
+            "git",
+            "pullRequestThreads",
+            &route(scope, pr, &number),
+            &[],
+            Some(("POST", &body)),
+        )
+        .map(drop)
+}
+
+fn new_thread(text: &str) -> Value {
+    json!({ "comments": [{ "parentCommentId": 0, "content": text, "commentType": 1 }], "status": 1 })
 }
 
 /// A thread people wrote in; the ones Azure writes itself are left out.
@@ -154,17 +214,24 @@ fn thread_row(thread: &Value) -> Option<Row> {
         line.map_or_else(|| format!("{path}\n"), |line| format!("{path}:{line}\n"))
     });
     let id = thread["id"].to_string();
-    let resolved = !matches!(thread["status"].as_str(), None | Some("active") | Some("pending"));
+    let resolved = !matches!(
+        thread["status"].as_str(),
+        None | Some("active") | Some("pending")
+    );
     let toggle = if resolved {
         Action::new("reopen", i18n::t("reopen")).value(&id)
     } else {
         Action::new("resolve", i18n::t("resolve")).value(&id)
     };
     Some(
-        Row::new(format!("{}{}", file.unwrap_or_default(), comments.join("\n")))
-            .icon(if resolved { "ok" } else { "comment" })
-            .action(Action::new("reply", i18n::t("reply")).value(&id))
-            .action(toggle),
+        Row::new(format!(
+            "{}{}",
+            file.unwrap_or_default(),
+            comments.join("\n")
+        ))
+        .icon(if resolved { "ok" } else { "comment" })
+        .action(Action::new("reply", i18n::t("reply")).value(&id))
+        .action(toggle),
     )
 }
 
@@ -172,8 +239,19 @@ fn actions_of(pr: &PullRequest) -> Vec<Action> {
     let mut ids: Vec<&'static str> = vec!["checkout", "show-changes"];
     if pr.status == "active" {
         ids.extend(["approve", "suggest", "wait", "reject", "reset"]);
-        ids.push(if pr.auto_complete { "cancel-autocomplete" } else { "autocomplete" });
-        ids.extend(["complete", "bypass", "comment", "add-reviewer", "add-work-item", "add-label"]);
+        ids.push(if pr.auto_complete {
+            "cancel-autocomplete"
+        } else {
+            "autocomplete"
+        });
+        ids.extend([
+            "complete",
+            "bypass",
+            "comment",
+            "add-reviewer",
+            "add-work-item",
+            "add-label",
+        ]);
         ids.extend(["edit-title", "edit-description"]);
         ids.push(if pr.draft { "publish" } else { "draft" });
         ids.push("abandon");
@@ -181,23 +259,44 @@ fn actions_of(pr: &PullRequest) -> Vec<Action> {
         ids.push("reactivate");
     }
     ids.extend(["browser", "copy-link"]);
-    ids.into_iter().map(|id| Action::new(id, i18n::t(&format!("do-{id}")))).collect()
+    ids.into_iter()
+        .map(|id| Action::new(id, i18n::t(&format!("do-{id}"))))
+        .collect()
 }
 
 /// Yes or no, or `None` when dismissed.
 fn choose(key: &str) -> Option<bool> {
-    let choices = [PickItem::new("yes", i18n::t("yes")), PickItem::new("no", i18n::t("no"))];
-    host::pick(i18n::t(key), &choices).ok().flatten().map(|c| c == "yes")
+    let choices = [
+        PickItem::new("yes", i18n::t("yes")),
+        PickItem::new("no", i18n::t("no")),
+    ];
+    host::pick(i18n::t(key), &choices)
+        .ok()
+        .flatten()
+        .map(|c| c == "yes")
 }
 
-pub fn act(panel: &mut Panel, scope: &Scope, request: &Request, ctx: &Invocation) -> Result<After, AzError> {
+pub fn act(
+    panel: &mut Panel,
+    scope: &Scope,
+    request: &Request,
+    ctx: &Invocation,
+) -> Result<After, AzError> {
     if request.action == "create" {
-        return Ok(if actions::create(ctx) { After::List } else { After::Stay });
+        return Ok(if actions::create(ctx) {
+            After::List
+        } else {
+            After::Stay
+        });
     }
     panel.ensure(ctx);
-    let Some(pr) = panel.find(Some(request.id)).cloned() else { return Ok(After::Stay) };
+    let Some(pr) = panel.find(Some(request.id)).cloned() else {
+        return Ok(After::Stay);
+    };
     let repo = panel.repo.clone();
-    let about = repo.as_ref().map_or_else(String::new, |r| format!("{}/{}\n", r.project, r.repository))
+    let about = repo
+        .as_ref()
+        .map_or_else(String::new, |r| format!("{}/{}\n", r.project, r.repository))
         + &format!("#{} {}", pr.id, pr.title);
     let number = pr.id.to_string();
     let org = scope.org();
@@ -215,8 +314,18 @@ pub fn act(panel: &mut Panel, scope: &Scope, request: &Request, ctx: &Invocation
         update(&flags.iter().map(|f| (*f).to_owned()).collect::<Vec<_>>())
     };
     let add = |kind: &str, flag: &str, key: &str| -> Result<After, AzError> {
-        let Some(value) = ask(key, None) else { return Ok(After::Stay) };
-        scope.json(&["repos", "pr", kind, "add", &org, &id, &format!("{flag}={value}")])?;
+        let Some(value) = ask(key, None) else {
+            return Ok(After::Stay);
+        };
+        scope.json(&[
+            "repos",
+            "pr",
+            kind,
+            "add",
+            &org,
+            &id,
+            &format!("{flag}={value}"),
+        ])?;
         Ok(After::List)
     };
     let route = route(scope, &pr, &number);
@@ -232,7 +341,9 @@ pub fn act(panel: &mut Panel, scope: &Scope, request: &Request, ctx: &Invocation
             }
         }
         "autocomplete" => return update_if("confirm-autocomplete", &["--auto-complete=true"]),
-        "cancel-autocomplete" => return update_if("confirm-autocomplete-off", &["--auto-complete=false"]),
+        "cancel-autocomplete" => {
+            return update_if("confirm-autocomplete-off", &["--auto-complete=false"]);
+        }
         "abandon" => return update_if("confirm-abandon", &["--status=abandoned"]),
         "reactivate" => return update_if("confirm-reactivate", &["--status=active"]),
         "draft" => return update_if("confirm-draft", &["--draft=true"]),
@@ -245,7 +356,8 @@ pub fn act(panel: &mut Panel, scope: &Scope, request: &Request, ctx: &Invocation
                 },
                 _ => None,
             };
-            let (Some(squash), Some(delete)) = (choose("ask-squash"), choose("ask-delete-branch")) else {
+            let (Some(squash), Some(delete)) = (choose("ask-squash"), choose("ask-delete-branch"))
+            else {
                 return Ok(After::Stay);
             };
             if !confirm("confirm-complete", &about) {
@@ -263,12 +375,17 @@ pub fn act(panel: &mut Panel, scope: &Scope, request: &Request, ctx: &Invocation
             return update(&flags);
         }
         "edit-title" => {
-            let Some(title) = ask("ask-title", Some(&pr.title)) else { return Ok(After::Stay) };
+            let Some(title) = ask("ask-title", Some(&pr.title)) else {
+                return Ok(After::Stay);
+            };
             return update(&[format!("--title={title}")]);
         }
         "edit-description" => {
             let current = pr.description.as_deref();
-            let Some(text) = host::input_multiline(i18n::t("ask-description"), current).ok().flatten() else {
+            let Some(text) = host::input_multiline(i18n::t("ask-description"), current)
+                .ok()
+                .flatten()
+            else {
                 return Ok(After::Stay);
             };
             return update(&[format!("--description={text}")]);
@@ -276,9 +393,17 @@ pub fn act(panel: &mut Panel, scope: &Scope, request: &Request, ctx: &Invocation
         "add-reviewer" => return add("reviewer", "--reviewers", "ask-reviewer"),
         "add-work-item" => return add("work-item", "--work-items", "ask-work-item"),
         "add-label" => {
-            let Some(name) = ask("ask-label", None) else { return Ok(After::Stay) };
+            let Some(name) = ask("ask-label", None) else {
+                return Ok(After::Stay);
+            };
             let body = json!({ "name": name });
-            scope.invoke("git", "pullRequestLabels", &route, &[], Some(("POST", &body)))?;
+            scope.invoke(
+                "git",
+                "pullRequestLabels",
+                &route,
+                &[],
+                Some(("POST", &body)),
+            )?;
             return Ok(After::Detail);
         }
         "comment" | "reply" | "resolve" | "reopen" => {
@@ -290,17 +415,23 @@ pub fn act(panel: &mut Panel, scope: &Scope, request: &Request, ctx: &Invocation
                 "resolve" => ("pullRequestThreads", "PATCH", json!({ "status": "fixed" })),
                 "reopen" => ("pullRequestThreads", "PATCH", json!({ "status": "active" })),
                 action => {
-                    let Some(text) = host::input_multiline(i18n::t("ask-comment"), None).ok().flatten() else {
+                    let Some(text) = host::input_multiline(i18n::t("ask-comment"), None)
+                        .ok()
+                        .flatten()
+                    else {
                         return Ok(After::Stay);
                     };
                     if text.trim().is_empty() {
                         return Ok(After::Stay);
                     }
                     if action == "reply" {
-                        ("pullRequestThreadComments", "POST", json!({ "content": text, "parentCommentId": 1 }))
+                        (
+                            "pullRequestThreadComments",
+                            "POST",
+                            json!({ "content": text, "parentCommentId": 1 }),
+                        )
                     } else {
-                        let comment = json!({ "parentCommentId": 0, "content": text, "commentType": 1 });
-                        ("pullRequestThreads", "POST", json!({ "comments": [comment], "status": 1 }))
+                        ("pullRequestThreads", "POST", new_thread(&text))
                     }
                 }
             };

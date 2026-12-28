@@ -11,12 +11,18 @@ use openidea_plugin::Invocation;
 use serde_json::Value;
 
 fn repository(scope: &Scope) -> Result<&AzureRepo, Problem> {
-    scope.repo.as_ref().ok_or_else(|| Problem::new(i18n::t("no-azure-remote")))
+    scope
+        .repo
+        .as_ref()
+        .ok_or_else(|| Problem::new(i18n::t("no-azure-remote")))
 }
 
 /// The newest commits of the repository, or of one branch.
 fn commits(scope: &Scope, repo: &AzureRepo, branch: Option<&str>) -> Result<Value, AzError> {
-    let route = [("project", repo.project.as_str()), ("repositoryId", repo.repository.as_str())];
+    let route = [
+        ("project", repo.project.as_str()),
+        ("repositoryId", repo.repository.as_str()),
+    ];
     let mut query = vec![("searchCriteria.$top", "50")];
     if let Some(branch) = branch {
         query.push(("searchCriteria.itemVersion.version", branch));
@@ -42,23 +48,45 @@ pub fn list(scope: &Scope, filter: &str) -> Result<Vec<Item>, Problem> {
         return Ok(array(&found["value"])
             .iter()
             .map(|c| {
-                let mut item = Item::new(text(&c["commitId"]), subject(c), Mark::new("commit", "Commit"));
+                let mut item = Item::new(
+                    text(&c["commitId"]),
+                    subject(c),
+                    Mark::new("commit", "Commit"),
+                );
                 item.subtitle = author(c);
                 item.checkout = checkout.clone();
                 item
             })
             .collect());
     }
-    let (prefix, icon) = if filter == "tags" { ("tags/", "tag") } else { ("heads/", "branch") };
+    let (prefix, icon) = if filter == "tags" {
+        ("tags/", "tag")
+    } else {
+        ("heads/", "branch")
+    };
     let project = format!("--project={}", repo.project);
     let repository = format!("--repository={}", repo.repository);
     let filter_arg = format!("--filter={prefix}");
-    let refs = scope.json(&["repos", "ref", "list", &scope.org(), &project, &repository, &filter_arg])?;
+    let refs = scope.json(&[
+        "repos",
+        "ref",
+        "list",
+        &scope.org(),
+        &project,
+        &repository,
+        &filter_arg,
+    ])?;
     Ok(array(&refs)
         .iter()
         .filter_map(|r| {
-            let name = text(&r["name"]).strip_prefix("refs/")?.strip_prefix(prefix)?;
-            let mut item = Item::new(name, name, Mark::new(icon, i18n::t(&format!("filter-{filter}"))));
+            let name = text(&r["name"])
+                .strip_prefix("refs/")?
+                .strip_prefix(prefix)?;
+            let mut item = Item::new(
+                name,
+                name,
+                Mark::new(icon, i18n::t(&format!("filter-{filter}"))),
+            );
             item.subtitle = text(&r["objectId"]).chars().take(8).collect();
             item.checkout = checkout.clone();
             Some(item)
@@ -67,7 +95,9 @@ pub fn list(scope: &Scope, filter: &str) -> Result<Vec<Item>, Problem> {
 }
 
 fn actions_of(ids: &[&'static str]) -> Vec<Action> {
-    ids.iter().map(|id| Action::new(id, i18n::t(&format!("do-{id}")))).collect()
+    ids.iter()
+        .map(|id| Action::new(id, i18n::t(&format!("do-{id}"))))
+        .collect()
 }
 
 pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> {
@@ -76,7 +106,9 @@ pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> 
         actions: actions_of(&["checkout", "browser", "copy-link", "copy-name"]),
         ..Default::default()
     };
-    let Some(repo) = scope.repo.as_ref() else { return Ok(detail) };
+    let Some(repo) = scope.repo.as_ref() else {
+        return Ok(detail);
+    };
     if filter == "commits" {
         let route = [
             ("project", repo.project.as_str()),
@@ -100,8 +132,15 @@ pub fn detail(scope: &Scope, filter: &str, id: &str) -> Result<Detail, AzError> 
 }
 
 fn web_url(scope: &Scope, filter: &str, id: &str) -> String {
-    let Some(repo) = scope.repo.as_ref() else { return scope.organization.clone() };
-    let base = format!("{}/{}/_git/{}", scope.organization, encode(&repo.project), encode(&repo.repository));
+    let Some(repo) = scope.repo.as_ref() else {
+        return scope.organization.clone();
+    };
+    let base = format!(
+        "{}/{}/_git/{}",
+        scope.organization,
+        encode(&repo.project),
+        encode(&repo.repository)
+    );
     match filter {
         "commits" => format!("{base}/commit/{}", encode(id)),
         "tags" => format!("{base}?version=GT{}", encode(id)),
@@ -109,7 +148,12 @@ fn web_url(scope: &Scope, filter: &str, id: &str) -> String {
     }
 }
 
-pub fn act(scope: &Scope, filter: &str, request: &Request, ctx: &Invocation) -> Result<After, AzError> {
+pub fn act(
+    scope: &Scope,
+    filter: &str,
+    request: &Request,
+    ctx: &Invocation,
+) -> Result<After, AzError> {
     let id = request.id;
     match request.action {
         "checkout" if filter == "branches" => actions::checkout_branch(id, ctx),

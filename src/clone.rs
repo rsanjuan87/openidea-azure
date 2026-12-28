@@ -1,4 +1,4 @@
-//! The "Azure Repos" source of the clone dialog.
+//! The "Azure DevOps" source of the clone dialog.
 
 use crate::az::{self, AzError};
 use crate::fix::{self, Fix};
