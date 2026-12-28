@@ -63,6 +63,7 @@ shows the `az` on the `PATH`, checks the connection and, when `az` is missing,
 installs it with Homebrew or winget, or points to the download page. The IDE
 decides which `az` runs: choose another one with **Choose executable…** on the
 plugin's `az` permission.
+**Disclaimer and donations…** shows the notice and the donation links there too.
 
 ## Develop
 

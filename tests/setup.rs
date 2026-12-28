@@ -170,3 +170,50 @@ fn the_plugin_runs_no_interpreter() {
         "az is installed by a package manager"
     );
 }
+
+#[test]
+fn the_about_dialog_shows_the_disclaimer_and_the_donation_links() {
+    let host = answering();
+    let mut plugin = AzureRepos::default();
+    plugin
+        .run_command("about", &host.invocation(), None)
+        .unwrap();
+    assert_eq!(host.revealed_views(), ["azure-about"]);
+    let state = send(
+        &mut plugin,
+        &host,
+        json!({"op":"ready","view":"azure-about"}),
+    );
+    assert_eq!(state["section"], "about");
+    let disclaimer = state["labels"]["disclaimer"].as_str().unwrap();
+    assert!(disclaimer.contains("Microsoft") && disclaimer.contains("as is"));
+    assert_eq!(
+        state["donations"],
+        json!([
+            {"id":"sponsors","name":"GitHub Sponsors","url":"https://github.com/sponsors/rsanjuan87"},
+            {"id":"paypal","name":"PayPal","url":"https://paypal.me/rsanjuan87"},
+        ])
+    );
+    assert!(
+        runs(&host, "az").is_empty(),
+        "nothing to ask the CLI to show a text"
+    );
+
+    let state = send(
+        &mut plugin,
+        &host,
+        json!({"op":"copy","value":"paypal","view":"azure-about"}),
+    );
+    assert_eq!(state["copied"], "paypal");
+    assert_eq!(
+        host.clipboard().as_deref(),
+        Some("https://paypal.me/rsanjuan87")
+    );
+}
+
+#[test]
+fn the_settings_offer_the_about_dialog() {
+    let manifest = include_str!("../plugin.toml");
+    assert!(manifest.contains("id = \"azure-about\""));
+    assert!(manifest.contains("command = \"about\""));
+}

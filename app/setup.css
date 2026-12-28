@@ -23,3 +23,4 @@ html, body { overflow: auto; }
 .person ul { margin: 6px 0 0; padding: 0; list-style: none; color: var(--openidea-fg-muted); }
 .person li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 3px 0; }
 .person .pill { padding: 0 8px; font-size: 0.85em; border-color: currentColor; }
+.legal { user-select: text; line-height: 1.5; }

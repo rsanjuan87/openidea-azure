@@ -61,6 +61,23 @@ function job({ title, log, running, ok }, labels) {
   );
 }
 
+function about({ labels, donations, copied }) {
+  return [
+    heading(labels.disclaimerTitle),
+    el("p", { className: "legal", textContent: labels.disclaimer }),
+    heading(labels.donationsTitle),
+    el("p", { className: "legal", textContent: labels.donations }),
+    ...donations.map((d) =>
+      el(
+        "div",
+        { className: "method" },
+        el("div", { className: "body" }, el("strong", { textContent: d.name }), el("br"), el("code", { textContent: d.url })),
+        button(copied === d.id ? labels.copied : labels.copy, () => send("copy", d.id), { id: `copy-${d.id}` }),
+      ),
+    ),
+  ];
+}
+
 function draw(state) {
   const { labels } = state;
   const typed = document.getElementById("answer")?.value;
@@ -102,7 +119,9 @@ function draw(state) {
   ];
   const running = state.job && job(state.job, labels);
   const shown =
-    state.section === "accounts"
+    state.section === "about"
+      ? about(state)
+      : state.section === "accounts"
       ? [...(accounts || [el("p", { textContent: labels.missing })]), running]
       : [...az, running, ...(connection || [])];
   root.replaceChildren(...shown.filter(Boolean));

@@ -503,6 +503,22 @@ const TEXTS: &[[&str; 4]] = &[
         "Hay comprobaciones obligatorias sin pasar. ¿Qué hacemos?",
         "必需检查尚未通过。如何处理？",
     ],
+    ["disclaimer-title", "Disclaimer", "Aviso legal", "免责声明"],
+    [
+        "disclaimer",
+        "Independent community plugin. It is not affiliated with, sponsored or endorsed by Microsoft, Azure or Azure DevOps; their names and logos are trademarks of Microsoft. It is provided as is, without warranty of any kind, and you use it at your own risk.",
+        "Plugin comunitario independiente. No está afiliado, patrocinado ni respaldado por Microsoft, Azure ni Azure DevOps; sus nombres y logotipos son marcas de Microsoft. Se ofrece tal cual (as is), sin garantía de ningún tipo, y se usa bajo tu propio riesgo.",
+        "独立的社区插件，与 Microsoft、Azure 或 Azure DevOps 无关联，也未获其赞助或认可；相关名称和徽标是 Microsoft 的商标。按“原样”提供，不作任何担保，使用风险由您自行承担。",
+    ],
+    ["donations-title", "Donations", "Donaciones", "捐赠"],
+    [
+        "donations",
+        "If the plugin is useful to you, you can support its development. Donations are voluntary and buy no support, features or warranty.",
+        "Si el plugin te resulta útil, puedes apoyar su desarrollo. Las donaciones son voluntarias y no compran soporte, funciones ni garantía.",
+        "如果这个插件对您有用，欢迎支持它的开发。捐赠完全自愿，不附带任何支持、功能或担保。",
+    ],
+    ["copy-link", "Copy link", "Copiar enlace", "复制链接"],
+    ["link-copied", "Copied", "Copiado", "已复制"],
     [
         "accounts",
         "Accounts signed in to az",

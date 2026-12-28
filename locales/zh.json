@@ -39,5 +39,8 @@
   "Azure DevOps: Choose the az Executable…": "Azure DevOps：选择 az 可执行文件…",
   "Accounts…": "账户…",
   "Azure CLI: path and download…": "Azure CLI：路径与下载…",
-  "Azure DevOps: Azure CLI…": "Azure DevOps：Azure CLI…"
+  "Azure DevOps: Azure CLI…": "Azure DevOps：Azure CLI…",
+  "Disclaimer and donations…": "免责声明与捐赠…",
+  "Azure DevOps: Disclaimer and Donations": "Azure DevOps：免责声明与捐赠",
+  "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "IDE 中的非官方 Azure DevOps 插件：拉取请求、流水线、看板和检出。按原样提供。"
 }

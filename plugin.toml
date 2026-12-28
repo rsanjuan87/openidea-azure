@@ -1,8 +1,8 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.11.1"
+version = "0.12.0"
 icon = "icon.svg"
-description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
+description = "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is."
 categories = ["vcs"]
 authors = ["rsanjuan87"]
 license = "Apache-2.0"
@@ -34,6 +34,10 @@ command = "setup"
 [[contributes.settings.pages.actions]]
 title = "Check connection"
 command = "check-connection"
+
+[[contributes.settings.pages.actions]]
+title = "Disclaimer and donations…"
+command = "about"
 
 [[contributes.commands]]
 id = "check-connection"
@@ -69,6 +73,18 @@ category = "Azure DevOps"
 id = "setup"
 title = "Azure DevOps: Azure CLI…"
 category = "Azure DevOps"
+
+[[contributes.commands]]
+id = "about"
+title = "Azure DevOps: Disclaimer and Donations"
+category = "Azure DevOps"
+
+[[contributes.dialogs]]
+id = "azure-about"
+title = "Azure DevOps"
+web = "app/setup.html"
+width = 560
+height = 480
 
 [[contributes.dialogs]]
 id = "azure-setup"

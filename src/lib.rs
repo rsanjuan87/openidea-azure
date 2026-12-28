@@ -45,6 +45,7 @@ impl Plugin for AzureRepos {
             "check-connection" => self.setup.open_and_check(),
             "accounts" => setup::open_accounts(),
             "setup" => setup::open(),
+            "about" => setup::open_about(),
             "copy-command" => {
                 if let Some(fix) = arg.and_then(Fix::from_id) {
                     fix.copy();
@@ -125,7 +126,9 @@ impl Views for AzureRepos {
         };
         match view {
             clone::VIEW => clone::handle_message(&message),
-            setup::VIEW | setup::ACCOUNTS_VIEW => self.setup.handle(view, &message, ctx),
+            setup::VIEW | setup::ACCOUNTS_VIEW | setup::ABOUT_VIEW => {
+                self.setup.handle(view, &message, ctx)
+            }
             _ if self.apps.handle(view, &message, &mut self.panel, ctx) => {}
             _ => return Err(Error::NotFound(view.into())),
         }

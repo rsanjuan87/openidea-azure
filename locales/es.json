@@ -39,5 +39,8 @@
   "Azure DevOps: Choose the az Executable…": "Azure DevOps: Elegir el ejecutable de az…",
   "Accounts…": "Cuentas…",
   "Azure CLI: path and download…": "Azure CLI: ruta y descarga…",
-  "Azure DevOps: Azure CLI…": "Azure DevOps: Azure CLI…"
+  "Azure DevOps: Azure CLI…": "Azure DevOps: Azure CLI…",
+  "Disclaimer and donations…": "Aviso legal y donaciones…",
+  "Azure DevOps: Disclaimer and Donations": "Azure DevOps: Aviso legal y donaciones",
+  "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "Azure DevOps no oficial en el IDE: pull requests, pipelines, boards y checkout. Se ofrece tal cual (as is)."
 }

@@ -1,9 +1,9 @@
-//! The plugin's two dialogs: the accounts, and the `az` in use with getting it
-//! and the connection. The Settings window shows no terminal nor browser for a
+//! The plugin's dialogs: the accounts, the `az` in use with getting it and the
+//! connection, and the disclaimer with the donation links. The Settings window shows no terminal nor browser for a
 //! plugin, so what needs one runs here and its output is shown.
 
 use crate::az::AzError;
-use crate::fix::DOWNLOAD_PAGE;
+use crate::fix::{self, DOWNLOAD_PAGE};
 use crate::{TITLE, accounts, az, config, i18n, remote};
 use openidea_plugin::host::{self, Child};
 use openidea_plugin::{Invocation, NotificationLevel};
@@ -11,6 +11,17 @@ use serde_json::{Value, json};
 
 pub const VIEW: &str = "azure-setup";
 pub const ACCOUNTS_VIEW: &str = "azure-accounts";
+pub const ABOUT_VIEW: &str = "azure-about";
+
+/// Where the author takes donations: id, name and link.
+const DONATIONS: [(&str, &str, &str); 2] = [
+    (
+        "sponsors",
+        "GitHub Sponsors",
+        "https://github.com/sponsors/rsanjuan87",
+    ),
+    ("paypal", "PayPal", "https://paypal.me/rsanjuan87"),
+];
 
 /// What is kept of a job's output.
 const LOG_LIMIT: usize = 16 * 1024;
@@ -47,6 +58,8 @@ pub struct Setup {
     job: Option<Job>,
     /// The dialog that sent the last message.
     view: &'static str,
+    /// The donation link last copied.
+    copied: Option<&'static str>,
 }
 
 pub fn open() {
@@ -55,6 +68,10 @@ pub fn open() {
 
 pub fn open_accounts() {
     reveal(ACCOUNTS_VIEW);
+}
+
+pub fn open_about() {
+    reveal(ABOUT_VIEW);
 }
 
 fn reveal(view: &str) {
@@ -70,14 +87,22 @@ impl Setup {
     }
 
     pub fn handle(&mut self, view: &str, message: &str, ctx: &Invocation) {
-        self.view = if view == ACCOUNTS_VIEW {
-            ACCOUNTS_VIEW
-        } else {
-            VIEW
+        self.view = match view {
+            ACCOUNTS_VIEW => ACCOUNTS_VIEW,
+            ABOUT_VIEW => ABOUT_VIEW,
+            _ => VIEW,
         };
         let message: Value = serde_json::from_str(message).unwrap_or_default();
         let value = message["value"].as_str().unwrap_or_default();
         match message["op"].as_str().unwrap_or_default() {
+            "ready" if self.view == ABOUT_VIEW => self.copied = None,
+            "copy" => {
+                let Some((id, _, url)) = DONATIONS.iter().find(|d| d.0 == value) else {
+                    return;
+                };
+                fix::copy_text(url);
+                self.copied = Some(id);
+            }
             "ready" => {
                 self.load(ctx);
                 if std::mem::take(&mut self.check_wanted) {
@@ -245,13 +270,25 @@ impl Setup {
             ("done", "job-done"),
             ("failed", "job-failed"),
             ("running", "job-running"),
+            ("disclaimerTitle", "disclaimer-title"),
+            ("disclaimer", "disclaimer"),
+            ("donationsTitle", "donations-title"),
+            ("donations", "donations"),
+            ("copy", "copy-link"),
+            ("copied", "link-copied"),
         ];
         let labels: serde_json::Map<String, Value> = labels
             .iter()
             .map(|(name, key)| ((*name).to_owned(), i18n::t(key).into()))
             .collect();
         let state = json!({
-            "section": if self.view == ACCOUNTS_VIEW { "accounts" } else { "cli" },
+            "section": match self.view {
+                ACCOUNTS_VIEW => "accounts",
+                ABOUT_VIEW => "about",
+                _ => "cli",
+            },
+            "donations": DONATIONS.map(|(id, name, url)| json!({ "id": id, "name": name, "url": url })),
+            "copied": self.copied,
             "labels": labels,
             "path": self.path,
             "version": self.version,
