@@ -8,7 +8,7 @@ wasm = "dist/plugin.wasm"
 activation = ["on-command:*", "on-view:*"]
 
 [capabilities]
-required = ["process:az", "process:git", "vcs.read", "vcs.write", "project.read"]
+required = ["process:az", "process:git", "vcs.read", "project.read"]
 
 [contributes.settings]
 schema = "settings.schema.json"

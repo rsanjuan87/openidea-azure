@@ -101,3 +101,11 @@ fn a_variable_the_shell_already_exports_is_left_to_the_shell() {
         .collect();
     assert_eq!(names, ["AZURE_EXTENSION_USE_DYNAMIC_INSTALL"]);
 }
+
+#[test]
+fn az_runs_in_a_task_so_it_has_more_than_five_seconds() {
+    let host = host();
+    host.on_process("az", |_, _| Ok(ok("done")));
+    az::run(&["x"], None).unwrap();
+    assert_eq!(host.tasks().len(), 1);
+}

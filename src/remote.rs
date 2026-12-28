@@ -86,8 +86,15 @@ fn decode(text: &str) -> String {
 
 /// The Azure remote to use out of `(name, url)` pairs: `origin` when it is one.
 pub fn pick(remotes: &[(String, String)]) -> Option<AzureRepo> {
+    pick_named(remotes).map(|(_, repo)| repo)
+}
+
+/// [`pick`], with the name git knows the remote by.
+pub fn pick_named(remotes: &[(String, String)]) -> Option<(String, AzureRepo)> {
     let origin = remotes.iter().filter(|(name, _)| name == "origin");
-    origin.chain(remotes).find_map(|(_, url)| parse(url))
+    origin
+        .chain(remotes)
+        .find_map(|(name, url)| Some((name.clone(), parse(url)?)))
 }
 
 #[cfg(test)]

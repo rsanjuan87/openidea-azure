@@ -16,13 +16,15 @@ pub struct Panel {
     pub repo: Option<AzureRepo>,
     /// Why there is no list, as shown to the user.
     problem: Option<String>,
-    loaded: bool,
+    /// The project root and repository the state was loaded for.
+    loaded: Option<(Option<String>, Option<AzureRepo>)>,
 }
 
 impl Panel {
     pub fn refresh(&mut self, ctx: &Invocation) {
-        self.loaded = true;
+        self.loaded = Some(current(ctx));
         self.prs.clear();
+        self.repo = None;
         let project = ctx.project();
         let remotes = match project.as_ref().map(|p| p.vcs_remotes()) {
             Some(Ok(remotes)) => remotes,
@@ -61,10 +63,20 @@ impl Panel {
         self.problem = Some(problem);
     }
 
-    pub fn show(&mut self, ctx: &Invocation) -> View {
-        if !self.loaded {
-            self.refresh(ctx);
+    /// Loads the list unless it already is the one of the invoking window's
+    /// project: one instance serves every window and is dropped when idle.
+    /// True when it loaded.
+    pub fn ensure(&mut self, ctx: &Invocation) -> bool {
+        if self.loaded.as_ref() == Some(&current(ctx)) {
+            return false;
         }
+        self.selected = None;
+        self.refresh(ctx);
+        true
+    }
+
+    pub fn show(&mut self, ctx: &Invocation) -> View {
+        self.ensure(ctx);
         self.render()
     }
 
@@ -148,6 +160,15 @@ impl Panel {
         }
         host::refresh_view(VIEW);
     }
+}
+
+fn current(ctx: &Invocation) -> (Option<String>, Option<AzureRepo>) {
+    let project = ctx.project();
+    let root = project.as_ref().and_then(|p| p.root().ok());
+    let remotes = project
+        .and_then(|p| p.vcs_remotes().ok())
+        .unwrap_or_default();
+    (root, remote::pick(&remotes))
 }
 
 fn web_url(repo: &AzureRepo, id: u64) -> String {

@@ -1,5 +1,6 @@
 //! Runs the Azure CLI and reads what it answers.
 
+use crate::i18n;
 use openidea_plugin::{Error, Project, host};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -61,6 +62,7 @@ const ENV: [(&str, &str); 2] = [
 
 /// Runs `az` with `args` where the project is (the server of a remote one).
 pub fn run(args: &[&str], project: Option<&Project>) -> Result<String, AzError> {
+    let _task = task();
     let mut env = ENV.to_vec();
     let out = loop {
         let mut command = host::Command::new("az").args(args);
@@ -86,6 +88,25 @@ pub fn run(args: &[&str], project: Option<&Project>) -> Result<String, AzError> 
         Ok(out.stdout)
     } else {
         Err(classify(&out.stderr))
+    }
+}
+
+/// While one is open the host allows the call 60 seconds instead of 5.
+fn task() -> host::Task {
+    host::begin_task(i18n::t("working"), true)
+}
+
+/// Runs `git` in the project; `Err` holds what it printed.
+pub fn git(project: &Project, args: &[&str]) -> Result<String, String> {
+    let _task = task();
+    let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+    let out = project
+        .run_process("git", &args, None)
+        .map_err(|e| e.to_string())?;
+    if out.status == Some(0) {
+        Ok(out.stdout)
+    } else {
+        Err(out.stderr.trim().to_owned())
     }
 }
 

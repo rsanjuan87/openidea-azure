@@ -16,7 +16,7 @@ pub fn show_changes(pr: &PullRequest, repo: Option<&AzureRepo>, ctx: &Invocation
         return warn(i18n::t("no-commits"));
     };
     if let Err(error) = compare(pr, source, target, repo, &project) {
-        warn(&format!("{} {error}", i18n::t("changes-failed")));
+        warn(&error);
     }
 }
 
@@ -27,29 +27,30 @@ fn compare(
     repo: Option<&AzureRepo>,
     project: &Project,
 ) -> Result<(), String> {
-    project.vcs_fetch().map_err(|e| e.to_string())?;
-    let out = project
-        .run_process(
-            "git",
-            &[
-                "merge-base".to_owned(),
-                target.to_owned(),
-                source.to_owned(),
-            ],
-            None,
-        )
-        .map_err(|e| e.to_string())?;
-    if out.status != Some(0) {
-        return Err(out.stderr.trim().to_owned());
-    }
+    let remote = azure_remote(project)?;
+    let unavailable = |error: String| format!("{} {error}", i18n::t("commits-unavailable"));
+    // Full ref names can't be read as options.
+    let target_ref = format!("refs/heads/{}", pr.target);
+    let source_ref = format!("refs/heads/{}", pr.source);
+    az::git(project, &["fetch", &remote, &target_ref, &source_ref]).map_err(unavailable)?;
+    let base = az::git(project, &["merge-base", target, source]).map_err(unavailable)?;
     host::open_revision_comparison(&RevisionComparison {
         repository: repository_root(repo, project)?,
-        left: out.stdout.trim().to_owned(),
+        left: base.trim().to_owned(),
         right: source.to_owned(),
         left_label: Some(pr.target.clone()),
         right_label: Some(pr.source.clone()),
     })
     .map_err(|e| e.to_string())
+}
+
+/// The name of the remote the listed pull requests come from.
+fn azure_remote(project: &Project) -> Result<String, String> {
+    let remotes = project.vcs_remotes().map_err(|e| e.to_string())?;
+    match remote::pick_named(&remotes) {
+        Some((name, _)) if !name.starts_with('-') => Ok(name),
+        _ => Err(i18n::t("no-azure-remote").to_owned()),
+    }
 }
 
 /// The worktree whose Azure remote is the listed repository, else the project.
@@ -65,17 +66,43 @@ fn repository_root(repo: Option<&AzureRepo>, project: &Project) -> Result<String
     }
 }
 
+/// Switches to the pull request's branch with git itself: `az repos pr checkout`
+/// reports success even when git fails, and then pulls into the current branch.
 pub fn checkout(pr: &PullRequest, ctx: &Invocation) {
     let Some(project) = ctx.project() else { return };
-    let id = format!("--id={}", pr.id);
-    match az::run(&["repos", "pr", "checkout", &id], Some(&project)) {
-        Ok(_) => host::notify(
+    match switch_to(&pr.source, &project) {
+        Ok(()) => host::notify(
             NotificationLevel::Info,
             TITLE,
             &format!("{} {}", i18n::t("checked-out"), pr.source),
         ),
-        Err(error) => warn(&i18n::explain(&error)),
+        Err(error) => warn(&error),
     }
+}
+
+/// Stops at the first git command that fails; nothing is forced.
+fn switch_to(branch: &str, project: &Project) -> Result<(), String> {
+    if branch.starts_with('-') {
+        return Err(format!("{} {branch}", i18n::t("bad-branch")));
+    }
+    let remote = azure_remote(project)?;
+    let tracking = format!("{remote}/{branch}");
+    az::git(
+        project,
+        &[
+            "fetch",
+            &remote,
+            &format!("+refs/heads/{branch}:refs/remotes/{tracking}"),
+        ],
+    )?;
+    let local = format!("refs/heads/{branch}");
+    if az::git(project, &["rev-parse", "--verify", "--quiet", &local]).is_ok() {
+        az::git(project, &["switch", branch])?;
+        az::git(project, &["merge", "--ff-only", &tracking])?;
+    } else {
+        az::git(project, &["switch", "-c", branch, "--track", &tracking])?;
+    }
+    Ok(())
 }
 
 /// Asks for the fields of a new pull request and creates it; true when it did.
@@ -112,19 +139,9 @@ fn ask_new(repo: &AzureRepo, project: &Project) -> Option<Vec<String>> {
             .map(|v| v.trim().to_owned())
             .filter(|v| !v.is_empty())
     };
-    let current = project
-        .run_process(
-            "git",
-            &[
-                "rev-parse".to_owned(),
-                "--abbrev-ref".to_owned(),
-                "HEAD".to_owned(),
-            ],
-            None,
-        )
+    let current = az::git(project, &["rev-parse", "--abbrev-ref", "HEAD"])
         .ok()
-        .filter(|out| out.status == Some(0))
-        .map(|out| out.stdout.trim().to_owned());
+        .map(|out| out.trim().to_owned());
     let source = required("ask-source", current.as_deref())?;
     let target = required("ask-target", None)?;
     let title = required("ask-title", None)?;
@@ -134,7 +151,10 @@ fn ask_new(repo: &AzureRepo, project: &Project) -> Option<Vec<String>> {
         PickItem::new("yes", i18n::t("yes")),
     ];
     let draft = host::pick(i18n::t("ask-draft"), &choices).ok().flatten()? == "yes";
-    let summary = format!("{source} → {target}\n{title}");
+    let summary = format!(
+        "{}/{}\n{source} → {target}\n{title}",
+        repo.project, repo.repository
+    );
     if !host::confirm(i18n::t("confirm-create"), &summary).unwrap_or(false) {
         return None;
     }
@@ -163,7 +183,11 @@ pub fn vote(pr: &PullRequest, approve: bool, repo: Option<&AzureRepo>, ctx: &Inv
     } else {
         "confirm-reject"
     });
-    if !host::confirm(question, &format!("#{} {}", pr.id, pr.title)).unwrap_or(false) {
+    let summary = format!(
+        "{}/{}\n#{} {}",
+        repo.project, repo.repository, pr.id, pr.title
+    );
+    if !host::confirm(question, &summary).unwrap_or(false) {
         return false;
     }
     let organization = format!("--organization={}", repo.organization);

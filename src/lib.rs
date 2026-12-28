@@ -31,32 +31,13 @@ impl Plugin for AzureRepos {
                 "az",
                 &["login".to_owned(), "--use-device-code".to_owned()],
             )?,
-            "open-in-browser" => {
-                if let Some(pr) = self.panel.find(arg) {
-                    host::open_url(&pr.web_url)?;
-                }
-            }
-            "show-changes" => {
-                if let Some(pr) = self.panel.find(arg) {
-                    actions::show_changes(pr, self.panel.repo.as_ref(), ctx);
-                }
-            }
             "create" => {
                 if actions::create(ctx) {
                     self.reload(ctx);
                 }
             }
-            "approve" | "reject" => {
-                if let Some(pr) = self.panel.find(arg)
-                    && actions::vote(pr, id == "approve", self.panel.repo.as_ref(), ctx)
-                {
-                    self.reload(ctx);
-                }
-            }
-            "checkout" => {
-                if let Some(pr) = self.panel.find(arg) {
-                    actions::checkout(pr, ctx);
-                }
+            "open-in-browser" | "show-changes" | "checkout" | "approve" | "reject" => {
+                self.on_pull_request(id, ctx, arg)?
             }
             _ => return Err(Error::NotFound(id.into())),
         }
@@ -65,6 +46,34 @@ impl Plugin for AzureRepos {
 }
 
 impl AzureRepos {
+    /// Runs a command on the pull request named by `arg`, else the selected one.
+    fn on_pull_request(
+        &mut self,
+        id: &str,
+        ctx: &Invocation,
+        arg: Option<&str>,
+    ) -> Result<(), Error> {
+        if self.panel.ensure(ctx) {
+            host::refresh_view(panel::VIEW);
+        }
+        let Some(pr) = self.panel.find(arg).cloned() else {
+            host::notify(NotificationLevel::Warning, TITLE, i18n::t("select-pr"));
+            return Ok(());
+        };
+        let repo = self.panel.repo.clone();
+        match id {
+            "open-in-browser" => host::open_url(&pr.web_url)?,
+            "show-changes" => actions::show_changes(&pr, repo.as_ref(), ctx),
+            "checkout" => actions::checkout(&pr, ctx),
+            _ => {
+                if actions::vote(&pr, id == "approve", repo.as_ref(), ctx) {
+                    self.reload(ctx);
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn reload(&mut self, ctx: &Invocation) {
         self.panel.refresh(ctx);
         host::refresh_view(panel::VIEW);
