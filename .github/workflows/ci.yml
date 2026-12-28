@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The SDK and the `openidea-plugin` CLI come from this OpenIDEA release.
+  OPENIDEA_VERSION: v0.1.63
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openidea-azure-repos
+      # Cargo.toml finds the SDK in the sibling `openidea` folder.
+      - uses: actions/checkout@v4
+        with:
+          repository: l0ng-ai/openidea
+          ref: ${{ env.OPENIDEA_VERSION }}
+          path: openidea
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy --target wasm32-wasip2
+          rustup default stable
+      - name: openidea-plugin CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$OPENIDEA_VERSION" --repo l0ng-ai/openidea --pattern openidea-plugin-linux-x86_64.gz
+          gunzip openidea-plugin-linux-x86_64.gz
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 openidea-plugin-linux-x86_64 "$HOME/.local/bin/openidea-plugin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Format, lint and test
+        working-directory: openidea-azure-repos
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          node --check app/app.js
+          node --check app/setup.js
+      - name: Package
+        working-directory: openidea-azure-repos
+        run: |
+          openidea-plugin build .
+          openidea-plugin pack . --out dist/azure-repos.oiplugin
+          openidea-plugin check dist/azure-repos.oiplugin
+          cd dist && sha256sum azure-repos.oiplugin > azure-repos.oiplugin.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azure-repos
+          path: openidea-azure-repos/dist/azure-repos.oiplugin*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag names the version of plugin.toml
+        run: test "v$(sed -n 's/^version = "\(.*\)"/\1/p' plugin.toml)" = "$GITHUB_REF_NAME"
+      - uses: actions/download-artifact@v4
+        with:
+          name: azure-repos
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Azure DevOps $GITHUB_REF_NAME" --generate-notes \
+            --notes "Install with Settings › Plugins › Install Plugin from Package File…. The package is unsigned."

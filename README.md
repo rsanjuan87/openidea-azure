@@ -2,6 +2,15 @@
 
 Clonar repositorios de Azure DevOps y trabajar con sus pull requests desde OpenIDEA.
 
+## Instalar
+
+Descarga `azure-repos.oiplugin` de la última
+[release](https://github.com/rsanjuan87/openidea-azure-repos/releases) y usa
+**Settings › Plugins › Install Plugin from Package File…**. El paquete no va
+firmado.
+
+Para publicar una versión: súbela en `plugin.toml` y empuja el tag `v<versión>`.
+
 ## Requisitos
 
 ```sh
