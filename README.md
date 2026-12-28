@@ -12,6 +12,13 @@ az login
 Hace falta [Azure CLI](https://learn.microsoft.com/cli/azure/). El plugin no guarda contraseñas ni
 tokens: usa la sesión de `az`.
 
+## Proyectos remotos (SSH)
+
+En Desarrollo remoto el plugin se ejecuta en el servidor, así que `az`, la extensión y la sesión deben
+estar **en el servidor**, con las variables de su shell de inicio de sesión. Sin navegador allí, usa
+"Azure Repos: Iniciar sesión con código de dispositivo (SSH)". Los destinos de ejecución SSH de un
+proyecto local no cuentan: ahí el plugin se ejecuta en tu equipo.
+
 ## Configuración
 
 En Ajustes › Plugins › Azure Repos: organización (nombre o `https://dev.azure.com/<org>`) y proyecto

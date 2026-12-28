@@ -92,3 +92,27 @@ fn login_opens_a_terminal() {
         .unwrap();
     assert_eq!(host.terminals().len(), 1);
 }
+
+#[test]
+fn device_code_login_works_without_a_browser() {
+    let host = host();
+    AzureRepos::default()
+        .run_command("login-device", &host.invocation(), None)
+        .unwrap();
+    assert_eq!(host.terminals()[0].args, ["login", "--use-device-code"]);
+}
+
+#[test]
+fn errors_name_the_machine_of_the_project() {
+    let host = host();
+    for (tag, words) in [
+        ("en", "where the project is"),
+        ("es", "donde está el proyecto"),
+        ("zh", "项目所在"),
+    ] {
+        host.set_locale(tag);
+        for error in [AzError::Missing, AzError::NoExtension, AzError::NotLoggedIn] {
+            assert!(i18n::explain(&error).contains(words), "{tag} {error:?}");
+        }
+    }
+}

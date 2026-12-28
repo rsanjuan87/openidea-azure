@@ -8,5 +8,6 @@
   "Azure Repos: Check Out Pull Request": "Azure Repos：检出拉取请求",
   "Azure Repos: New Pull Request": "Azure Repos：新建拉取请求",
   "Azure Repos: Approve Pull Request": "Azure Repos：批准拉取请求",
-  "Azure Repos: Reject Pull Request": "Azure Repos：拒绝拉取请求"
+  "Azure Repos: Reject Pull Request": "Azure Repos：拒绝拉取请求",
+  "Azure Repos: Sign In with Device Code (SSH)": "Azure Repos：使用设备代码登录 (SSH)"
 }

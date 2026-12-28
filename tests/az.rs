@@ -79,3 +79,25 @@ fn a_missing_grant_is_an_error_not_a_panic() {
     let _host = MockHost::install();
     assert!(matches!(az::run(&["x"], None), Err(AzError::Failed(_))));
 }
+
+#[test]
+fn a_variable_the_shell_already_exports_is_left_to_the_shell() {
+    let host = host();
+    let calls = std::cell::Cell::new(0);
+    host.on_process("az", move |_, _| {
+        calls.set(calls.get() + 1);
+        if calls.get() == 1 {
+            return Err(openidea_plugin::Error::Invalid(
+                "environment variable \"AZURE_CORE_NO_COLOR\" already exists; only new variables may be added".into(),
+            ));
+        }
+        Ok(ok("done"))
+    });
+    az::run(&["x"], None).unwrap();
+    let names: Vec<String> = host.process_runs()[1]
+        .env
+        .iter()
+        .map(|(k, _)| k.clone())
+        .collect();
+    assert_eq!(names, ["AZURE_EXTENSION_USE_DYNAMIC_INSTALL"]);
+}

@@ -53,13 +53,35 @@ fn host_error(error: Error) -> AzError {
     }
 }
 
-/// Runs `az` with `args`, never letting it stop to ask a question.
+/// Added so `az` never stops to ask a question or colours its output.
+const ENV: [(&str, &str); 2] = [
+    ("AZURE_EXTENSION_USE_DYNAMIC_INSTALL", "no"),
+    ("AZURE_CORE_NO_COLOR", "true"),
+];
+
+/// Runs `az` with `args` where the project is (the server of a remote one).
 pub fn run(args: &[&str], project: Option<&Project>) -> Result<String, AzError> {
-    let command = host::Command::new("az")
-        .args(args)
-        .env("AZURE_EXTENSION_USE_DYNAMIC_INSTALL", "no")
-        .env("AZURE_CORE_NO_COLOR", "true");
-    let out = host::run_command(&command, project, None).map_err(host_error)?;
+    let mut env = ENV.to_vec();
+    let out = loop {
+        let mut command = host::Command::new("az").args(args);
+        for (name, value) in &env {
+            command = command.env(name, value);
+        }
+        match host::run_command(&command, project, None) {
+            Ok(out) => break out,
+            Err(error) => {
+                // The host refuses a variable the shell already exports: keep the shell's.
+                let message = error.to_string();
+                let before = env.len();
+                env.retain(|(name, _)| {
+                    !(message.contains(name) && message.contains("already exists"))
+                });
+                if env.len() == before {
+                    return Err(host_error(error));
+                }
+            }
+        }
+    };
     if out.status == Some(0) {
         Ok(out.stdout)
     } else {

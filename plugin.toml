@@ -93,3 +93,8 @@ id = "azure"
 label = "Azure Repos"
 icon = "branch"
 web = "clone/index.html"
+
+[[contributes.commands]]
+id = "login-device"
+title = "Azure Repos: Sign In with Device Code (SSH)"
+category = "Azure Repos"

@@ -26,6 +26,11 @@ impl Plugin for AzureRepos {
         match id {
             "check-connection" => check_connection(ctx),
             "login" => host::open_terminal("az login", "az", &["login".to_owned()])?,
+            "login-device" => host::open_terminal(
+                "az login",
+                "az",
+                &["login".to_owned(), "--use-device-code".to_owned()],
+            )?,
             "open-in-browser" => {
                 if let Some(pr) = self.panel.find(arg) {
                     host::open_url(&pr.web_url)?;
