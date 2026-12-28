@@ -87,3 +87,9 @@ menu = "viewItem.context"
 view = "pull-requests"
 command = "reject"
 when = "viewItemKind == pr"
+
+[[contributes.cloneSources]]
+id = "azure"
+label = "Azure Repos"
+icon = "branch"
+web = "clone/index.html"

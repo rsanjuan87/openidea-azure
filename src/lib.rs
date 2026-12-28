@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod az;
+pub mod clone;
 pub mod config;
 pub mod i18n;
 pub mod panel;
@@ -103,6 +104,12 @@ impl Views for AzureRepos {
     }
 
     fn handle(&mut self, view: &str, event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
+        if view == clone::VIEW
+            && let ViewEvent::Message(message) = &event
+        {
+            clone::handle_message(message);
+            return Ok(());
+        }
         if view == panel::VIEW {
             if event == ViewEvent::Button("create".into()) {
                 if actions::create(ctx) {
