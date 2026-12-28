@@ -1,6 +1,6 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.2.1"
+version = "0.2.2"
 icon = "icon.svg"
 icon-dark = "icon_dark.svg"
 description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
