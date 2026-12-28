@@ -193,12 +193,8 @@ impl App {
                     Fix::AzPath.run();
                     return self.post();
                 }
-                if message.action == "check-connection" {
-                    crate::check_connection(ctx);
-                    return self.post();
-                }
                 if message.action == "accounts" {
-                    setup::open();
+                    setup::open_accounts();
                     // They may sign in as someone else there.
                     self.account = None;
                     return self.post();
@@ -381,7 +377,7 @@ impl App {
             "board": self.board,
             "selected": self.selected,
             "detail": self.detail,
-            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh"), "more": i18n::t("menu-more"), "account": i18n::t("accounts"), "check": i18n::t("check-connection"), "close": i18n::t("close") },
+            "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh"), "more": i18n::t("menu-more"), "account": i18n::t("accounts"), "close": i18n::t("close") },
         });
         if let Err(error) = host::post_view_message(self.tab(), &state.to_string()) {
             host::notify(NotificationLevel::Error, crate::TITLE, &error.to_string());

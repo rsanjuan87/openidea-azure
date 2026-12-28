@@ -20,6 +20,8 @@
   "Azure Code": "Azure Código",
   "Azure DevOps: Signed-in Accounts": "Azure DevOps: Cuentas conectadas",
   "Azure DevOps: Download Azure CLI": "Azure DevOps: Descargar Azure CLI",
+  "General": "General",
+  "Check connection": "Comprobar conexión",
   "Download Azure CLI": "Descargar Azure CLI",
   "Open changes when a pull request is selected": "Abrir los cambios al seleccionar un pull request",
   "Squash when completing": "Squash al completar",
@@ -35,6 +37,7 @@
   "Always": "Siempre",
   "Never": "Nunca",
   "Azure DevOps: Choose the az Executable…": "Azure DevOps: Elegir el ejecutable de az…",
-  "Azure DevOps: Azure CLI and Accounts…": "Azure DevOps: Azure CLI y cuentas…",
-  "Only when the project has no Azure DevOps remote. Check the connection with the ✓ button of a panel.": "Solo cuando el proyecto no tiene un remoto de Azure DevOps. Comprueba la conexión con el botón ✓ de un panel."
+  "Accounts…": "Cuentas…",
+  "Azure CLI: path and download…": "Azure CLI: ruta y descarga…",
+  "Azure DevOps: Azure CLI…": "Azure DevOps: Azure CLI…"
 }

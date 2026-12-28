@@ -70,11 +70,11 @@ Limitaciones: no se crean comentarios sobre una línea del diff (los existentes 
 archivo y línea); las acciones que envían datos usan `/dev/stdin`, así que no funcionarán con el
 proyecto en Windows; Azure DevOps Server (instalación local) no está contemplado.
 
-## Azure CLI, connection and accounts
+## Azure CLI and accounts dialogs
 
-The settings page under **Settings › Plugins › Azure DevOps** holds values only.
-In the panels, **✓** checks the connection and names the `az` in use, and the
-account button lists the signed-in accounts. When `az` is missing, **Download**
-installs it in a terminal with Homebrew, winget or (for this user only) Python.
-The IDE decides which `az` runs: choose another one with **Choose executable…**
-on the plugin's `az` permission.
+**Settings › Plugins › Azure DevOps › General** has a button for each:
+**Accounts…** (also the account button of a panel) lists and signs in accounts;
+**Azure CLI: path and download…** shows the `az` on the PATH, checks the
+connection and, when `az` is missing, installs it with Homebrew, winget or (for
+this user only) Python. The IDE decides which `az` runs: choose another one with
+**Choose executable…** on the plugin's `az` permission.

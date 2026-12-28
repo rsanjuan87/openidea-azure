@@ -1,14 +1,13 @@
 mod common;
 
 use azure_repos::AzureRepos;
-use azure_repos::fix::Fix;
 use common::*;
 use openidea_plugin::Plugin;
 use openidea_plugin::mock::MockHost;
-use openidea_plugin::views::{ViewEvent, Views};
 use serde_json::{Value, json};
 
 const VIEW: &str = "azure-setup";
+const ACCOUNTS: &str = "azure-accounts";
 
 fn answering() -> MockHost {
     let host = azure();
@@ -30,23 +29,38 @@ fn answering() -> MockHost {
     host
 }
 
+/// A machine without `az`, with Homebrew.
+fn bare() -> MockHost {
+    let host = azure();
+    host.on_process("az", |_, _| {
+        Err(openidea_plugin::Error::NotFound(
+            "az was not found on PATH".into(),
+        ))
+    });
+    host.on_process("brew", |_, _| Ok(ok("Homebrew 4")));
+    host
+}
+
 fn say(host: &MockHost, plugin: &mut AzureRepos, message: Value) -> Value {
     let mut message = message;
     message["view"] = VIEW.into();
     send(plugin, host, message)
 }
 
-fn check(host: &MockHost) {
-    AzureRepos::default()
-        .run_command("check-connection", &host.invocation(), None)
-        .unwrap();
+fn say_accounts(host: &MockHost, plugin: &mut AzureRepos, message: Value) -> Value {
+    let mut message = message;
+    message["view"] = ACCOUNTS.into();
+    send(plugin, host, message)
 }
 
 #[test]
-fn the_dialog_lists_accounts_and_nothing_else() {
+fn the_dialog_shows_the_az_in_use_and_the_accounts() {
     let host = answering();
     let mut plugin = AzureRepos::default();
     let state = say(&host, &mut plugin, json!({"op":"ready"}));
+    assert_eq!(state["path"], "/opt/homebrew/bin/az");
+    assert_eq!(state["version"], "2.91.0");
+    assert_eq!(state["methods"], json!([]), "nothing to download");
     assert_eq!(
         state["accounts"],
         json!([
@@ -54,71 +68,96 @@ fn the_dialog_lists_accounts_and_nothing_else() {
             {"user":"eva@acme.com","subscriptions":[{"name":"Tests","active":false}]},
         ])
     );
-    assert!(state["path"].is_null() && state["check"].is_null() && state["methods"].is_null());
 }
 
 #[test]
-fn signing_in_from_the_dialog_opens_a_terminal() {
+fn accounts_and_the_cli_have_their_own_dialog() {
     let host = answering();
     let mut plugin = AzureRepos::default();
-    let login = json!({"op":"login"}).to_string();
-    plugin
-        .handle(VIEW, ViewEvent::Message(login), &host.invocation())
-        .unwrap();
-    assert_eq!(host.terminals()[0].args, ["login", "--use-device-code"]);
-}
-
-#[test]
-fn the_panel_opens_the_dialog_and_checks_the_connection() {
-    let host = answering();
-    let mut plugin = AzureRepos::default();
+    for command in ["accounts", "setup"] {
+        plugin
+            .run_command(command, &host.invocation(), None)
+            .unwrap();
+    }
     let page = send(&mut plugin, &host, json!({"op":"ready"}));
-    for action in ["accounts", "check-connection"] {
-        send(
-            &mut plugin,
-            &host,
-            json!({"op":"do","action":action,"context":page["context"]}),
-        );
-    }
-    assert_eq!(host.revealed_views(), [VIEW]);
-    assert_eq!(host.message_calls().len(), 1);
-}
-
-#[test]
-fn the_connection_answer_is_green_and_names_the_az_in_use() {
-    let host = answering();
-    check(&host);
-    let shown = host.message_calls();
-    assert!(shown[0].title.starts_with('✅'), "{}", shown[0].title);
-    for part in ["acme", "2.91.0", "/opt/homebrew/bin/az"] {
-        assert!(shown[0].body.contains(part), "{part}: {}", shown[0].body);
-    }
-}
-
-#[test]
-fn downloading_offers_what_the_machine_has_and_runs_it_in_a_terminal() {
-    let host = azure();
-    host.on_process("brew", |_, _| Ok(ok("Homebrew 4")));
-    host.answer_next_prompt(Some(&["brew"]));
-    Fix::DownloadAz.run();
-    assert_eq!(host.terminals()[0].program, "brew");
-    assert_eq!(host.terminals()[0].args, ["install", "azure-cli"]);
-}
-
-#[test]
-fn downloading_can_open_the_official_page_instead() {
-    let host = azure();
-    host.answer_next_prompt(Some(&["page"]));
-    Fix::DownloadAz.run();
-    assert_eq!(
-        host.opened_urls(),
-        ["https://learn.microsoft.com/cli/azure/install-azure-cli"]
+    send(
+        &mut plugin,
+        &host,
+        json!({"op":"do","action":"accounts","context":page["context"]}),
     );
+    assert_eq!(host.revealed_views(), [ACCOUNTS, VIEW, ACCOUNTS]);
+    assert_eq!(
+        say(&host, &mut plugin, json!({"op":"ready"}))["section"],
+        "cli"
+    );
+    let accounts = say_accounts(&host, &mut plugin, json!({"op":"ready"}));
+    assert_eq!(accounts["section"], "accounts");
 }
 
 #[test]
-fn the_settings_are_one_page_without_buttons() {
+fn check_connection_opens_the_dialog_and_answers_there() {
+    let host = answering();
+    let mut plugin = AzureRepos::default();
+    plugin
+        .run_command("check-connection", &host.invocation(), None)
+        .unwrap();
+    assert_eq!(host.revealed_views(), [VIEW]);
+    let state = say(&host, &mut plugin, json!({"op":"ready"}));
+    assert_eq!(state["check"]["ok"], true);
+    assert!(state["check"]["text"].as_str().unwrap().contains("acme"));
+}
+
+#[test]
+fn a_missing_az_offers_the_ways_to_get_it() {
+    let host = bare();
+    let mut plugin = AzureRepos::default();
+    let state = say(&host, &mut plugin, json!({"op":"ready"}));
+    assert!(state["version"].is_null());
+    assert_eq!(state["methods"][0]["id"], "brew");
+    assert_eq!(state["methods"][0]["line"], "brew install azure-cli");
+}
+
+#[test]
+fn installing_runs_in_the_dialog_and_shows_its_output() {
+    let host = bare();
+    let mut plugin = AzureRepos::default();
+    say(&host, &mut plugin, json!({"op":"ready"}));
+    let state = say(&host, &mut plugin, json!({"op":"install","value":"brew"}));
+    assert_eq!(state["job"]["running"], true);
+    let state = say(&host, &mut plugin, json!({"op":"poll"}));
+    assert!(state["job"]["log"].as_str().unwrap().contains("brew"));
+}
+
+#[test]
+fn only_offered_methods_can_be_installed() {
+    let host = bare();
+    let mut plugin = AzureRepos::default();
+    say(&host, &mut plugin, json!({"op":"ready"}));
+    let state = say(&host, &mut plugin, json!({"op":"install","value":"winget"}));
+    assert!(state["job"].is_null());
+}
+
+#[test]
+fn signing_in_happens_in_the_dialog() {
+    let host = answering();
+    let mut plugin = AzureRepos::default();
+    say_accounts(&host, &mut plugin, json!({"op":"ready"}));
+    let state = say_accounts(&host, &mut plugin, json!({"op":"login"}));
+    assert_eq!(state["job"]["running"], true);
+    assert!(
+        host.terminals().is_empty(),
+        "the Settings window shows none"
+    );
+    let state = say_accounts(&host, &mut plugin, json!({"op":"cancel"}));
+    assert!(state["job"].is_null());
+}
+
+#[test]
+fn the_manifest_declares_the_dialog_and_the_settings_buttons() {
     let manifest = include_str!("../plugin.toml");
-    assert!(!manifest.contains("contributes.settings.pages"));
-    assert!(manifest.contains("schema = \"settings.schema.json\""));
+    assert!(manifest.contains("[[contributes.dialogs]]") && manifest.contains("app/setup.html"));
+    assert!(
+        !manifest.contains("command = \"download-az\""),
+        "download lives in the dialog"
+    );
 }

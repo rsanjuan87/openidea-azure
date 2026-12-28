@@ -523,8 +523,8 @@ const TEXTS: &[[&str; 4]] = &[
     ],
     [
         "az-path-help",
-        "To use another az: Settings › Plugins, select Azure DevOps in the list and press “Choose executable…” on the az permission.",
-        "Para usar otro az: Settings › Plugins, selecciona Azure DevOps en la lista y pulsa “Choose executable…” en el permiso de az.",
+        "In Settings › Plugins › Azure DevOps, press “Choose executable…” on the az permission: the IDE will run that one.",
+        "En Settings › Plugins › Azure DevOps, pulsa “Choose executable…” en el permiso de az: el IDE usará ese.",
         "在“设置 › 插件 › Azure DevOps”中为 az 权限选择可执行文件，IDE 将运行它。",
     ],
     ["close", "Close", "Cerrar", "关闭"],
@@ -542,6 +542,7 @@ const TEXTS: &[[&str; 4]] = &[
         "✗ Sin conexión",
         "✗ 未连接",
     ],
+    ["az-cli", "Azure CLI", "Azure CLI", "Azure CLI"],
     [
         "download-az",
         "Download and install",
@@ -578,6 +579,10 @@ const TEXTS: &[[&str; 4]] = &[
         "Comprobar conexión",
         "检查连接",
     ],
+    ["send", "Send", "Enviar", "发送"],
+    ["job-done", "Finished", "Terminado", "已完成"],
+    ["job-failed", "Failed", "Ha fallado", "失败"],
+    ["job-running", "In progress…", "En curso…", "进行中…"],
     ["cancel", "Cancel", "Cancelar", "取消"],
     [
         "install-extension",

@@ -1,6 +1,6 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.8.0"
+version = "0.9.0"
 icon = "icon.svg"
 description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
 categories = ["vcs"]
@@ -14,7 +14,23 @@ optional = ["process:security", "process:brew", "process:winget", "process:which
 
 [contributes.settings]
 title = "Azure DevOps"
+
+[[contributes.settings.pages]]
+id = "general"
+title = "General"
 schema = "settings.schema.json"
+
+[[contributes.settings.pages.actions]]
+title = "Accounts…"
+command = "accounts"
+
+[[contributes.settings.pages.actions]]
+title = "Azure CLI: path and download…"
+command = "setup"
+
+[[contributes.settings.pages.actions]]
+title = "Check connection"
+command = "check-connection"
 
 [[contributes.commands]]
 id = "check-connection"
@@ -48,12 +64,19 @@ category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "setup"
-title = "Azure DevOps: Azure CLI and Accounts…"
+title = "Azure DevOps: Azure CLI…"
 category = "Azure DevOps"
 
 [[contributes.dialogs]]
 id = "azure-setup"
 title = "Azure DevOps"
+web = "app/setup.html"
+width = 720
+height = 640
+
+[[contributes.dialogs]]
+id = "azure-accounts"
+title = "Azure DevOps Accounts"
 web = "app/setup.html"
 width = 560
 height = 520
