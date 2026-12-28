@@ -161,3 +161,12 @@ fn the_manifest_declares_the_dialog_and_the_settings_buttons() {
         "download lives in the dialog"
     );
 }
+
+#[test]
+fn the_plugin_runs_no_interpreter() {
+    let manifest = include_str!("../plugin.toml");
+    assert!(
+        !manifest.contains("process:python"),
+        "az is installed by a package manager"
+    );
+}

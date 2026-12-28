@@ -1,16 +1,19 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.9.0"
+version = "0.10.0"
 icon = "icon.svg"
 description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
 categories = ["vcs"]
+authors = ["rsanjuan87"]
+license = "Apache-2.0"
+homepage = "https://github.com/rsanjuan87/openidea-azure-repos"
 engines.openidea = "^1.24"
 wasm = "dist/plugin.wasm"
 activation = ["on-command:*", "on-view:*"]
 
 [capabilities]
 required = ["process:az", "process:git", "vcs.read", "project.read", "clipboard"]
-optional = ["process:security", "process:brew", "process:winget", "process:which", "process:where", "process:python3"]
+optional = ["process:security", "process:brew", "process:winget", "process:which", "process:where"]
 
 [contributes.settings]
 title = "Azure DevOps"

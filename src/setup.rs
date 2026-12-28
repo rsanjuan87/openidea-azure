@@ -15,24 +15,14 @@ pub const ACCOUNTS_VIEW: &str = "azure-accounts";
 /// What is kept of a job's output.
 const LOG_LIMIT: usize = 16 * 1024;
 
-/// Installs `az` for this user only, away from the system's.
-const FOR_THE_IDE: &str = r#"import os, subprocess, venv
-folder = os.path.expanduser("~/.openidea-azure-cli")
-venv.create(folder, with_pip=True)
-bin = os.path.join(folder, "Scripts" if os.name == "nt" else "bin")
-subprocess.check_call([os.path.join(bin, "python"), "-m", "pip", "install", "azure-cli"])
-print("Installed:", os.path.join(bin, "az.cmd" if os.name == "nt" else "az"), flush=True)
-"#;
-
 /// A way to get `az`: its id, the program that does it and what it is given.
-const METHODS: [(&str, &str, &[&str]); 3] = [
+const METHODS: [(&str, &str, &[&str]); 2] = [
     ("brew", "brew", &["install", "azure-cli"]),
     (
         "winget",
         "winget",
         &["install", "-e", "--id", "Microsoft.AzureCLI"],
     ),
-    ("ide", "python3", &["-u", "-c", FOR_THE_IDE]),
 ];
 
 struct Job {
@@ -242,7 +232,6 @@ impl Setup {
             ("chooseHint", "az-path-help"),
             ("missing", "err-missing"),
             ("download", "download-az"),
-            ("forIde", "install-ide"),
             ("global", "install-global"),
             ("page", "download-page"),
             ("check", "check-connection"),
@@ -269,8 +258,7 @@ impl Setup {
             "page": DOWNLOAD_PAGE,
             "methods": self.methods.iter().filter_map(|id| METHODS.iter().find(|m| m.0 == *id)).map(|(id, program, args)| json!({
                 "id": id,
-                // The script of the IDE's own install is not a line to read.
-                "line": if *id == "ide" { "~/.openidea-azure-cli".to_owned() } else { format!("{program} {}", args.join(" ")) },
+                "line": format!("{program} {}", args.join(" ")),
             })).collect::<Vec<_>>(),
             "check": self.check.as_ref().map(|(ok, text, fix)| json!({ "ok": ok, "text": text, "fix": fix })),
             "accounts": self.accounts,

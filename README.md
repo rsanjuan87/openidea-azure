@@ -1,89 +1,77 @@
-# Azure Repos para OpenIDEA
+# Azure DevOps for OpenIDEA
 
-Clonar repositorios de Azure DevOps y trabajar con sus pull requests desde OpenIDEA.
+Work with Azure DevOps without leaving the IDE. The plugin drives your own
+[Azure CLI](https://learn.microsoft.com/cli/azure/), so it stores no password
+and no token.
 
-## Instalar
+This is a community plugin. It is not made or endorsed by Microsoft; Azure and
+Azure DevOps are trademarks of Microsoft.
 
-Descarga `azure-repos.oiplugin` de la última
-[release](https://github.com/rsanjuan87/openidea-azure-repos/releases) y usa
-**Settings › Plugins › Install Plugin from Package File…**. El paquete no va
-firmado.
+## What it does
 
-Para publicar una versión: súbela en `plugin.toml` y empuja el tag `v<versión>`.
+- **Pull requests**: list with state, conflicts and votes; detail with checks,
+  reviewers, comment threads and work items; changes, checkout, vote, comment,
+  create, complete and auto-complete.
+- **Pipelines**: runs and definitions, logs, stages, tests and artifacts, run,
+  rerun, cancel and approvals.
+- **Boards**: work items as a board or a list, move, assign, comment and branch.
+- **Code**: branches, commits, tags and checkout of any of them.
+- Clone from Azure DevOps, `azure-pipelines.yml` completion and MCP tools.
 
-## Requisitos
+## Requirements
 
 ```sh
 az extension add --name azure-devops
 az login
 ```
 
-Hace falta [Azure CLI](https://learn.microsoft.com/cli/azure/). El plugin no guarda contraseñas ni
-tokens: usa la sesión de `az`.
+In Remote Development the plugin runs on the server, so `az`, the extension and
+the sign-in must be there.
 
-## Proyectos remotos (SSH)
+## Install
 
-En Desarrollo remoto el plugin se ejecuta en el servidor, así que `az`, la extensión y la sesión deben
-estar **en el servidor**, con las variables de su shell de inicio de sesión. Sin navegador allí, usa
-"Azure Repos: Iniciar sesión con código de dispositivo (SSH)". Los destinos de ejecución SSH de un
-proyecto local no cuentan: ahí el plugin se ejecuta en tu equipo.
+From **Settings › Plugins › Available**, or download the signed
+`rsanjuan87.azure-repos-<version>.oiplugin` of a
+[release](https://github.com/rsanjuan87/openidea-azure-repos/releases) and use
+**Install Plugin from Package File…**.
 
-**Llavero del sistema.** `az devops login` guarda el token en el llavero (en macOS, Llavero), que una
-sesión SSH no suele poder abrir. En el servidor: `security unlock-keychain` (macOS), o usa
-`az login --use-device-code`.
+## Permissions
 
-**Comandos a mano.** Los avisos y el panel traen cada comando con botones para ejecutarlo o
-copiarlo. "Azure Repos: Copy Diagnostic Commands" copia los que ayudan a saber por qué falla la sesión.
-Ejecutar `security unlock-keychain` pide un permiso opcional; sin él, se copia.
+| Permission | Why |
+| --- | --- |
+| `process:az` (required) | Every read and action goes through your Azure CLI. |
+| `process:git` (required) | Fetch, checkout and compare the branches of a pull request, and clone. |
+| `vcs.read` (required) | Find the organization, project and repository in the remotes. |
+| `project.read` (required) | Run commands where the project is, including SSH. |
+| `clipboard` (required) | Copy links, branch names and the commands that fix a problem. |
+| `process:security` (optional) | macOS: unlock the keychain when an SSH session cannot read the sign-in. |
+| `process:brew`, `process:winget` (optional) | Install Azure CLI when it is missing, only when you press the button. |
+| `process:which`, `process:where` (optional) | Show the path of the `az` on the `PATH`. |
 
-## Configuración
+Actions that change something (complete, abandon, delete, run a pipeline) come
+from your clicks and ask for confirmation where they cannot be undone.
 
-En Ajustes › Plugins › Azure Repos: organización (nombre o `https://dev.azure.com/<org>`) y proyecto
-por defecto. En un repositorio con remoto de Azure, ambos salen del remoto.
+## Azure CLI and accounts
 
-## Qué hace
+**Settings › Plugins › Azure DevOps › General** has a button for each:
+**Accounts…** lists and signs in accounts; **Azure CLI: path and download…**
+shows the `az` on the `PATH`, checks the connection and, when `az` is missing,
+installs it with Homebrew or winget, or points to the download page. The IDE
+decides which `az` runs: choose another one with **Choose executable…** on the
+plugin's `az` permission.
 
-Cuatro paneles inferiores (**Azure Pull Requests**, **Pipelines**, **Boards** y **Code**), cada uno con su icono en la barra lateral, con lista a la izquierda, panel de detalle a la derecha,
-iconos de estado y checkout en cada elemento.
+## Develop
 
-| Panel | Lista y filtros | Acciones |
-| --- | --- | --- |
-| Pull requests | Activos, míos, para revisar, completados; marcas de conflicto, política y votos | Checkout, ver cambios, votar, autocompletar, completar (también saltando políticas), comentar, responder, resolver, revisores, work items, etiquetas, título, descripción, borrador, abandonar, crear |
-| Pipelines | Ejecuciones y pipelines | Etapas, logs, pruebas, aprobar o rechazar despliegues, lanzar, relanzar, cancelar, checkout del commit ejecutado |
-| Boards | Asignados, recientes, tablero con arrastre | Cambiar estado, asignar, comentar, título, crear, borrar, checkout de su rama (la vinculada o una nueva) |
-| Código | Ramas, etiquetas, commits | Checkout, abrir, copiar |
-
-- El checkout nunca fuerza: si tus cambios locales chocan, se muestra el error de git.
-- Clonar repositorios: diálogo *Clone Repository* del IDE.
-- **Agentes del IDE:** herramientas MCP para leer pull requests, work items, ejecuciones y logs,
-  y una para comentar un pull request.
-- **YAML:** sugerencias de claves y tareas en archivos `azure-pipelines*.yml`.
-
-## Desarrollo
-
-Con el repositorio de OpenIDEA junto a este (`../openidea`):
+The SDK is expected in a sibling `openidea` checkout.
 
 ```sh
 cargo test
-openidea-plugin build   # genera dist/plugin.wasm y lo valida
-openidea-plugin link    # `openidea-plugin unlink` lo quita
+openidea-plugin build   # dist/plugin.wasm, then checked
+openidea-plugin link    # load the folder in the IDE; `unlink` removes it
 ```
 
-## Sin comprobar todavía
+A `v<version>` tag, matching `plugin.toml`, creates the release.
 
-Las pruebas simulan `az` y `git`. Falta comprobar dentro de OpenIDEA y contra un Azure DevOps real,
-en especial las llamadas `az devops invoke` (comentarios, etiquetas, etapas, logs, pruebas,
-aprobaciones, estados y commits), cuyos nombres de área y recurso salen de la API REST.
+## Licence
 
-Limitaciones: no se crean comentarios sobre una línea del diff (los existentes se ven con su
-archivo y línea); las acciones que envían datos usan `/dev/stdin`, así que no funcionarán con el
-proyecto en Windows; Azure DevOps Server (instalación local) no está contemplado.
-
-## Azure CLI and accounts dialogs
-
-**Settings › Plugins › Azure DevOps › General** has a button for each:
-**Accounts…** (also the account button of a panel) lists and signs in accounts;
-**Azure CLI: path and download…** shows the `az` on the PATH, checks the
-connection and, when `az` is missing, installs it with Homebrew, winget or (for
-this user only) Python. The IDE decides which `az` runs: choose another one with
-**Choose executable…** on the plugin's `az` permission.
+[Apache-2.0](LICENSE).

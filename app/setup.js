@@ -82,7 +82,7 @@ function draw(state) {
           el(
             "div",
             { className: "method" },
-            el("div", { className: "body" }, el("strong", { textContent: m.id === "ide" ? labels.forIde : labels.global }), el("br"), el("code", { textContent: m.line })),
+            el("div", { className: "body" }, el("strong", { textContent: labels.global }), el("br"), el("code", { textContent: m.line })),
             button(labels.download, () => send("install", m.id), { className: "primary", disabled: !!state.job?.running }),
           ),
         ),

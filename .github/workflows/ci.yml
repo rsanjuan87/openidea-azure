@@ -52,13 +52,13 @@ jobs:
         working-directory: openidea-azure-repos
         run: |
           openidea-plugin build .
-          openidea-plugin pack . --out dist/azure-repos.oiplugin
-          openidea-plugin check dist/azure-repos.oiplugin
-          cd dist && sha256sum azure-repos.oiplugin > azure-repos.oiplugin.sha256
+          openidea-plugin pack . --out dist/azure-repos-unsigned.oiplugin
+          openidea-plugin check dist/azure-repos-unsigned.oiplugin
+          cd dist && sha256sum azure-repos-unsigned.oiplugin > azure-repos-unsigned.oiplugin.sha256
       - uses: actions/upload-artifact@v6
         with:
           name: azure-repos
-          path: openidea-azure-repos/dist/azure-repos.oiplugin*
+          path: openidea-azure-repos/dist/azure-repos-unsigned.oiplugin*
           if-no-files-found: error
 
   release:
@@ -80,4 +80,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Azure DevOps $GITHUB_REF_NAME" --generate-notes \
-            --notes "Install with Settings › Plugins › Install Plugin from Package File…. The package is unsigned."
+            --notes "The signed package is rsanjuan87.azure-repos-<version>.oiplugin, added by the publisher; the -unsigned one is the CI build."

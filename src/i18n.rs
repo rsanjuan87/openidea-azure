@@ -550,12 +550,6 @@ const TEXTS: &[[&str; 4]] = &[
         "下载并安装",
     ],
     [
-        "install-ide",
-        "Only for the IDE (Python, in your user folder)",
-        "Solo para el IDE (Python, en tu carpeta de usuario)",
-        "仅供 IDE 使用（Python，位于用户目录）",
-    ],
-    [
         "install-global",
         "For the whole system",
         "Para todo el sistema",

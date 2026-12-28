@@ -10,7 +10,6 @@ pub const CAPS: &[&str] = &[
     "process:where",
     "process:brew",
     "process:winget",
-    "process:python3",
     "clipboard",
     "vcs.read",
     "vcs.write",
