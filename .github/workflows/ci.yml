@@ -18,11 +18,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: openidea-azure-repos
       # Cargo.toml finds the SDK in the sibling `openidea` folder.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: l0ng-ai/openidea
           ref: ${{ env.OPENIDEA_VERSION }}
@@ -55,7 +55,7 @@ jobs:
           openidea-plugin pack . --out dist/azure-repos.oiplugin
           openidea-plugin check dist/azure-repos.oiplugin
           cd dist && sha256sum azure-repos.oiplugin > azure-repos.oiplugin.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: azure-repos
           path: openidea-azure-repos/dist/azure-repos.oiplugin*
@@ -68,10 +68,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: The tag names the version of plugin.toml
         run: test "v$(sed -n 's/^version = "\(.*\)"/\1/p' plugin.toml)" = "$GITHUB_REF_NAME"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: azure-repos
           path: dist
