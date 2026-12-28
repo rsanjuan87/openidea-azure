@@ -56,7 +56,7 @@ el proyecto como repositorio nuevo.
 - Checkout: si hay cambios locales que lo impiden, se muestra el error sin forzar nada.
 - Crear y votar piden confirmación; no hay "completar/fusionar" en la versión 1.
 - Todo texto visible traducible (`en`, `es`, `zh`).
-- Repositorio propio, `openidea-azure-repos`; no se añade nada al de OpenIDEA.
+- Repositorio propio, `openidea-azure`; no se añade nada al de OpenIDEA.
 
 ## Verificación
 

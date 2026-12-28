@@ -36,7 +36,7 @@ the sign-in must be there.
 
 From **Settings › Plugins › Available**, or download the signed
 `rsanjuan87.azure-repos-<version>.oiplugin` of a
-[release](https://github.com/rsanjuan87/openidea-azure-repos/releases) and use
+[release](https://github.com/rsanjuan87/openidea-azure/releases) and use
 **Install Plugin from Package File…**.
 
 ## Permissions
