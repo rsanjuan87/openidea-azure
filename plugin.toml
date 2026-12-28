@@ -1,6 +1,8 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.2.0"
+version = "0.2.1"
+icon = "icon.svg"
+icon-dark = "icon_dark.svg"
 description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
 categories = ["vcs"]
 engines.openidea = "^1.24"
@@ -33,6 +35,7 @@ category = "Azure DevOps"
 id = "devops"
 title = "Azure DevOps"
 location = "bottom"
+icon = "icons/view.svg"
 web = "app/index.html"
 
 [[contributes.commands]]
@@ -63,8 +66,8 @@ category = "Azure DevOps"
 [[contributes.cloneSources]]
 id = "azure"
 label = "Azure DevOps"
-icon = "branch"
 web = "clone/index.html"
+icon = "icons/view.svg"
 
 [[contributes.commands]]
 id = "login-device"
