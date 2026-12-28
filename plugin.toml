@@ -1,6 +1,6 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.3.2"
+version = "0.4.0"
 icon = "icon.svg"
 description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
 categories = ["vcs"]
@@ -10,10 +10,27 @@ activation = ["on-command:*", "on-view:*"]
 
 [capabilities]
 required = ["process:az", "process:git", "vcs.read", "project.read", "clipboard"]
-optional = ["process:security"]
+optional = ["process:security", "process:brew", "process:winget"]
 
 [contributes.settings]
+title = "Azure DevOps"
+
+[[contributes.settings.pages]]
+id = "general"
+title = "General"
 schema = "settings.schema.json"
+
+[[contributes.settings.pages.actions]]
+title = "Signed-in accounts"
+command = "accounts"
+
+[[contributes.settings.pages.actions]]
+title = "Check connection"
+command = "check-connection"
+
+[[contributes.settings.pages.actions]]
+title = "Download Azure CLI"
+command = "download-az"
 
 [[contributes.commands]]
 id = "check-connection"
@@ -28,6 +45,36 @@ category = "Azure DevOps"
 [[contributes.commands]]
 id = "open-in-browser"
 title = "Azure DevOps: Open Pull Request in Browser"
+category = "Azure DevOps"
+
+[[contributes.commands]]
+id = "accounts"
+title = "Azure DevOps: Signed-in Accounts"
+category = "Azure DevOps"
+
+[[contributes.commands]]
+id = "download-az"
+title = "Azure DevOps: Download Azure CLI"
+category = "Azure DevOps"
+
+[[contributes.commands]]
+id = "install-az-brew"
+title = "Azure DevOps: Install Azure CLI (Homebrew)"
+category = "Azure DevOps"
+
+[[contributes.commands]]
+id = "install-az-winget"
+title = "Azure DevOps: Install Azure CLI (winget)"
+category = "Azure DevOps"
+
+[[contributes.commands]]
+id = "install-az-linux"
+title = "Azure DevOps: Copy Azure CLI Install Command (Linux)"
+category = "Azure DevOps"
+
+[[contributes.commands]]
+id = "az-path"
+title = "Azure DevOps: Use a Custom az Path"
 category = "Azure DevOps"
 
 [[contributes.views]]

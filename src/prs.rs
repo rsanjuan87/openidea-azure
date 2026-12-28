@@ -6,7 +6,7 @@ use crate::model::{Action, Detail, Item, Mark, Row};
 use crate::panel::Panel;
 use crate::scope::Scope;
 use crate::util::{array, ask, confirm, link};
-use crate::{TITLE, actions, i18n};
+use crate::{TITLE, actions, config, i18n};
 use openidea_plugin::{Invocation, NotificationLevel, PickItem, host};
 use serde_json::{Value, json};
 
@@ -200,6 +200,110 @@ pub fn completion_summary(
     summary
 }
 
+/// What stands in the way of completing, one line each.
+pub fn warnings(merge_status: &str, votes: &[i32], draft: bool, checks: &[String]) -> Vec<String> {
+    let mut warnings = Vec::new();
+    if merge_status == "conflicts" {
+        warnings.push(i18n::t("conflicts").to_owned());
+    }
+    if draft {
+        warnings.push(i18n::t("draft").to_owned());
+    }
+    if votes.iter().any(|v| *v <= -10) {
+        warnings.push(i18n::t("vote-rejected").to_owned());
+    } else if votes.iter().any(|v| *v < 0) {
+        warnings.push(i18n::t("vote-waiting").to_owned());
+    }
+    warnings.extend(
+        checks
+            .iter()
+            .map(|name| format!("{}: {name}", i18n::t("sec-checks"))),
+    );
+    warnings
+}
+
+/// The required checks that have not passed.
+fn unmet_checks(scope: &Scope, id: u64) -> Result<Vec<String>, AzError> {
+    let policies = scope.json(&[
+        "repos",
+        "pr",
+        "policy",
+        "list",
+        &scope.org(),
+        &format!("--id={id}"),
+    ])?;
+    Ok(array(&policies)
+        .iter()
+        .filter(|p| p["configuration"]["isBlocking"] == true && p["status"] != "approved")
+        .map(|p| {
+            p["configuration"]["type"]["displayName"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned()
+        })
+        .collect())
+}
+
+/// Completes now or when the policies pass, after asking how and warning.
+fn finish(scope: &Scope, pr: &PullRequest, about: &str, action: &str) -> Result<After, AzError> {
+    let checks = unmet_checks(scope, pr.id)?;
+    let mut auto = action == "autocomplete";
+    if action == "complete" && !checks.is_empty() {
+        let choices = [
+            PickItem::new("auto", i18n::t("do-autocomplete")),
+            PickItem::new("now", i18n::t("do-complete")),
+        ];
+        match host::pick(i18n::t("ask-auto"), &choices).ok().flatten() {
+            Some(choice) => auto = choice == "auto",
+            None => return Ok(After::Stay),
+        }
+    }
+    let reason = match action {
+        "bypass" => match ask("ask-reason", None) {
+            Some(reason) => Some(reason),
+            None => return Ok(After::Stay),
+        },
+        _ => None,
+    };
+    let chosen =
+        |key: &str, question: &str| config::completion_choice(key).or_else(|| choose(question));
+    let Some(squash) = chosen("completeSquash", "ask-squash") else {
+        return Ok(After::Stay);
+    };
+    let Some(delete) = chosen("completeDeleteBranch", "ask-delete-branch") else {
+        return Ok(After::Stay);
+    };
+    let mut summary = completion_summary(about, &pr.target, squash, delete, reason.as_deref());
+    let votes: Vec<i32> = pr.votes.iter().map(|(_, v)| *v).collect();
+    for warning in warnings(&pr.merge_status, &votes, pr.draft, &checks) {
+        summary.push_str(&format!("\n⚠ {warning}"));
+    }
+    let question = if auto {
+        "confirm-autocomplete"
+    } else {
+        "confirm-complete"
+    };
+    if !confirm(question, &summary) {
+        return Ok(After::Stay);
+    }
+    let org = scope.org();
+    let id = format!("--id={}", pr.id);
+    let squash = format!("--squash={squash}");
+    let delete = format!("--delete-source-branch={delete}");
+    let how = if auto {
+        "--auto-complete=true"
+    } else {
+        "--status=completed"
+    };
+    let mut args = vec!["repos", "pr", "update", &org, &id, how, &squash, &delete];
+    let reason = reason.map(|r| format!("--bypass-policy-reason={r}"));
+    if let Some(reason) = &reason {
+        args.extend(["--bypass-policy=true", reason]);
+    }
+    scope.json(&args)?;
+    Ok(After::List)
+}
+
 /// Starts a comment thread on a listed pull request.
 pub fn comment(panel: &Panel, scope: &Scope, id: &str, text: &str) -> Result<(), AzError> {
     let Some(pr) = panel.find(Some(id)) else {
@@ -361,7 +465,9 @@ pub fn act(
                 return Ok(After::List);
             }
         }
-        "autocomplete" => return update_if("confirm-autocomplete", &["--auto-complete=true"]),
+        action @ ("autocomplete" | "complete" | "bypass") => {
+            return finish(scope, &pr, &about, action);
+        }
         "cancel-autocomplete" => {
             return update_if("confirm-autocomplete-off", &["--auto-complete=false"]);
         }
@@ -369,33 +475,6 @@ pub fn act(
         "reactivate" => return update_if("confirm-reactivate", &["--status=active"]),
         "draft" => return update_if("confirm-draft", &["--draft=true"]),
         "publish" => return update_if("confirm-publish", &["--draft=false"]),
-        "complete" | "bypass" => {
-            let reason = match request.action {
-                "bypass" => match ask("ask-reason", None) {
-                    Some(reason) => Some(reason),
-                    None => return Ok(After::Stay),
-                },
-                _ => None,
-            };
-            let (Some(squash), Some(delete)) = (choose("ask-squash"), choose("ask-delete-branch"))
-            else {
-                return Ok(After::Stay);
-            };
-            let summary = completion_summary(&about, &pr.target, squash, delete, reason.as_deref());
-            if !confirm("confirm-complete", &summary) {
-                return Ok(After::Stay);
-            }
-            let mut flags = vec![
-                "--status=completed".to_owned(),
-                format!("--squash={squash}"),
-                format!("--delete-source-branch={delete}"),
-            ];
-            if let Some(reason) = reason {
-                flags.push("--bypass-policy=true".to_owned());
-                flags.push(format!("--bypass-policy-reason={reason}"));
-            }
-            return update(&flags);
-        }
         "edit-title" => {
             let Some(title) = ask("ask-title", Some(&pr.title)) else {
                 return Ok(After::Stay);

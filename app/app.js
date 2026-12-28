@@ -28,6 +28,8 @@ const ICONS = {
   checkout: "M8 1.5v8M5 6.5l3 3 3-3M2.5 10.5v3h11v-3",
   refresh: "M13.5 8a5.5 5.5 0 11-2-4.2M12 1.5v2.8H9.2",
   chevron: "M4.5 6.5L8 10l3.5-3.5",
+  suggest: "M2 3h12v8H7l-3 2.5V11H2zM5.5 7l1.8 1.8L10.8 5.3",
+  undo: "M5.5 3L2.5 6l3 3M2.5 6h7a4 4 0 010 8H6",
   more: circle(3, 8, 1) + circle(8, 8, 1) + circle(13, 8, 1),
 };
 
@@ -190,6 +192,7 @@ function menuButton(label, actions) {
       ),
     );
     for (const item of items) item.setAttribute("role", "menuitem");
+    items.forEach((item, i) => actions[i].icon && item.prepend(icon(actions[i].icon)));
     const list = el("div", { className: "menu" }, ...items);
     list.setAttribute("role", "menu");
     list.setAttribute("aria-label", label);

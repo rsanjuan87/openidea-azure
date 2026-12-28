@@ -497,6 +497,36 @@ const TEXTS: &[[&str; 4]] = &[
     ["menu-add", "Add", "Añadir", "添加"],
     ["menu-assign", "Assign", "Asignar", "指派"],
     ["menu-more", "More", "Más", "更多"],
+    [
+        "ask-auto",
+        "Required checks have not passed. What should happen?",
+        "Hay comprobaciones obligatorias sin pasar. ¿Qué hacemos?",
+        "必需检查尚未通过。如何处理？",
+    ],
+    [
+        "accounts",
+        "Accounts signed in to az",
+        "Cuentas conectadas en az",
+        "az 中已登录的账户",
+    ],
+    [
+        "add-account",
+        "Sign in with another account…",
+        "Iniciar sesión con otra cuenta…",
+        "使用其他账户登录…",
+    ],
+    [
+        "no-accounts",
+        "No account is signed in. Personal access tokens of `az devops login` are not listed here.",
+        "No hay ninguna cuenta conectada. Los tokens de `az devops login` no aparecen aquí.",
+        "没有已登录的账户。此处不列出 `az devops login` 的令牌。",
+    ],
+    [
+        "az-path-help",
+        "In Settings › Plugins › Azure DevOps, choose the executable of the az permission: the IDE will run that one.",
+        "En Settings › Plugins › Azure DevOps, elige el ejecutable del permiso de az: el IDE usará ese.",
+        "在“设置 › 插件 › Azure DevOps”中为 az 权限选择可执行文件，IDE 将运行它。",
+    ],
     ["refresh", "Refresh", "Actualizar", "刷新"],
     ["draft", "Draft", "Borrador", "草稿"],
 ];

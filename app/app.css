@@ -67,14 +67,14 @@ h3 { margin: 16px 0 4px; font-size: inherit; color: var(--openidea-fg-muted); }
   max-height: calc(100% - 8px); overflow: auto; padding: 4px; background: var(--openidea-bg-elevated);
   border: 1px solid var(--openidea-border); border-radius: var(--openidea-radius-control);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3); }
-.menu button { text-align: left; flex: none; }
+.menu button { display: flex; gap: 8px; align-items: center; text-align: left; flex: none; }
 .menu button:focus { background: var(--openidea-bg-selected); }
-.danger { color: var(--openidea-change-deleted); }
+.danger { color: var(--openidea-danger); }
 .menu .danger { margin-top: 4px; }
 pre { margin: 0; white-space: pre-wrap; user-select: text; font-family: var(--openidea-font-mono); }
 
-.ok, .pr-open { color: var(--openidea-success); }
-.fail, .conflict, .pr-abandoned { color: var(--openidea-change-deleted); }
+.ok, .pr-open, .suggest { color: var(--openidea-success); }
+.fail, .conflict, .pr-abandoned { color: var(--openidea-danger); }
 .pending, .running { color: var(--openidea-warning); }
 .pr-completed, .auto, .comment, .work-item, .branch, .tag, .commit, .pipeline { color: var(--openidea-info); }
 .pr-draft, .none, .canceled { color: var(--openidea-fg-muted); }

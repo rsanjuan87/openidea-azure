@@ -51,7 +51,7 @@ impl Panel {
             format!("--project={}", repo.project),
             format!("--repository={}", repo.repository),
             format!("--status={status}"),
-            "--top=100".to_owned(),
+            format!("--top={}", config::number("listLimit", 100, 1000)),
         ];
         let person = match self.filter.as_str() {
             "mine" => Some("--creator"),

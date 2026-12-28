@@ -10,6 +10,25 @@ pub struct Config {
     pub repository: Option<String>,
 }
 
+/// Selecting a pull request opens its changes unless turned off.
+pub fn open_changes_on_select() -> bool {
+    host::setting_bool("openChangesOnSelect").unwrap_or(true)
+}
+
+/// A completion choice the settings answer; `None` to ask.
+pub fn completion_choice(key: &str) -> Option<bool> {
+    match host::setting_string(key)?.as_str() {
+        "yes" => Some(true),
+        "no" => Some(false),
+        _ => None,
+    }
+}
+
+/// A number from the settings, within bounds.
+pub fn number(key: &str, default: u32, max: u32) -> u32 {
+    host::setting_number(key).map_or(default, |n| (n as u32).clamp(1, max))
+}
+
 /// Accepts `acme` or an Azure DevOps URL; returns `https://dev.azure.com/acme`.
 pub fn normalize_organization(text: &str) -> Option<String> {
     let text = text.trim().trim_end_matches('/');

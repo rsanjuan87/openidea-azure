@@ -1,6 +1,49 @@
 {
   "properties": {
-    "organization": { "type": "string", "title": "Organization", "default": "" },
-    "project": { "type": "string", "title": "Default project", "default": "" }
+    "organization": {
+      "type": "string",
+      "title": "Organization",
+      "default": ""
+    },
+    "project": {
+      "type": "string",
+      "title": "Default project",
+      "default": ""
+    },
+    "openChangesOnSelect": {
+      "type": "boolean",
+      "title": "Open changes when a pull request is selected",
+      "default": true
+    },
+    "completeSquash": {
+      "type": "string",
+      "title": "Squash when completing",
+      "enum": [
+        "ask",
+        "yes",
+        "no"
+      ],
+      "default": "ask"
+    },
+    "completeDeleteBranch": {
+      "type": "string",
+      "title": "Delete the source branch when completing",
+      "enum": [
+        "ask",
+        "yes",
+        "no"
+      ],
+      "default": "ask"
+    },
+    "listLimit": {
+      "type": "integer",
+      "title": "Pull requests listed",
+      "default": 100
+    },
+    "logLines": {
+      "type": "integer",
+      "title": "Log lines shown",
+      "default": 500
+    }
   }
 }

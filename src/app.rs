@@ -4,7 +4,7 @@ use crate::fix::{self, Fix};
 use crate::model::{Detail, Item};
 use crate::panel::Panel;
 use crate::scope::Scope;
-use crate::{az, boards, code, i18n, pipelines, prs};
+use crate::{actions, az, boards, code, config, i18n, pipelines, prs};
 use openidea_plugin::{Invocation, NotificationLevel, host};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -158,8 +158,16 @@ impl App {
                 if self.tab() == "prs" {
                     panel.selected = message.id.parse().ok();
                 }
+                let new = self.selected.as_deref() != Some(&message.id);
                 self.selected = Some(message.id);
                 self.load_detail(panel, ctx);
+                if new && self.tab() == "prs" && config::open_changes_on_select() {
+                    self.post();
+                    if let Some(pr) = panel.find(None).filter(|pr| pr.status == "active") {
+                        actions::show_changes(pr, panel.repo.as_ref(), ctx);
+                    }
+                    return;
+                }
             }
             "do" => {
                 if let Some(fix) = Fix::from_id(&message.action) {

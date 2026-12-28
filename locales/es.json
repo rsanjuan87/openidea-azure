@@ -17,5 +17,20 @@
   "Azure Pull Requests": "Azure Pull Requests",
   "Azure Pipelines": "Azure Pipelines",
   "Azure Boards": "Azure Boards",
-  "Azure Code": "Azure Código"
+  "Azure Code": "Azure Código",
+  "Azure DevOps: Signed-in Accounts": "Azure DevOps: Cuentas conectadas",
+  "Azure DevOps: Download Azure CLI": "Azure DevOps: Descargar Azure CLI",
+  "Azure DevOps: Install Azure CLI (Homebrew)": "Azure DevOps: Instalar Azure CLI (Homebrew)",
+  "Azure DevOps: Install Azure CLI (winget)": "Azure DevOps: Instalar Azure CLI (winget)",
+  "Azure DevOps: Copy Azure CLI Install Command (Linux)": "Azure DevOps: Copiar instalación de Azure CLI (Linux)",
+  "Azure DevOps: Use a Custom az Path": "Azure DevOps: Usar otra ruta de az",
+  "General": "General",
+  "Signed-in accounts": "Cuentas conectadas",
+  "Check connection": "Comprobar conexión",
+  "Download Azure CLI": "Descargar Azure CLI",
+  "Open changes when a pull request is selected": "Abrir los cambios al seleccionar un pull request",
+  "Squash when completing": "Squash al completar",
+  "Delete the source branch when completing": "Borrar la rama de origen al completar",
+  "Pull requests listed": "Pull requests listados",
+  "Log lines shown": "Líneas de log"
 }

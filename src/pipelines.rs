@@ -211,7 +211,10 @@ pub fn log(scope: &Scope, run: &str, log: &str) -> Result<String, AzError> {
     ];
     let answer = scope.invoke("build", "logs", &route, &[], None)?;
     let lines: Vec<&str> = array(&answer["value"]).iter().map(text).collect();
-    Ok(lines[lines.len().saturating_sub(500)..].join("\n"))
+    Ok(lines[lines
+        .len()
+        .saturating_sub(crate::config::number("logLines", 500, 5000) as usize)..]
+        .join("\n"))
 }
 
 /// Queues a run of a pipeline on a branch the person names.

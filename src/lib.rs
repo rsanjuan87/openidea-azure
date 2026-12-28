@@ -1,3 +1,4 @@
+pub mod accounts;
 pub mod actions;
 pub mod ai;
 pub mod app;
@@ -40,6 +41,7 @@ impl Plugin for AzureRepos {
     ) -> Result<Option<String>, Error> {
         match id {
             "check-connection" => check_connection(ctx),
+            "accounts" => accounts::show(ctx),
             "copy-command" => {
                 if let Some(fix) = arg.and_then(Fix::from_id) {
                     fix.copy();

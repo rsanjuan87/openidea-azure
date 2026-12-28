@@ -13,14 +13,26 @@ pub enum Fix {
     Login,
     LoginDevice,
     UnlockKeychain,
+    DownloadAz,
+    InstallAzBrew,
+    InstallAzWinget,
+    InstallAzLinux,
+    AzPath,
 }
 
+const DOWNLOAD_PAGE: &str = "https://learn.microsoft.com/cli/azure/install-azure-cli";
+
 impl Fix {
-    const ALL: [Fix; 4] = [
+    const ALL: [Fix; 9] = [
         Self::InstallExtension,
         Self::Login,
         Self::LoginDevice,
         Self::UnlockKeychain,
+        Self::DownloadAz,
+        Self::InstallAzBrew,
+        Self::InstallAzWinget,
+        Self::InstallAzLinux,
+        Self::AzPath,
     ];
 
     /// Also the id of the plugin command that launches it.
@@ -30,6 +42,11 @@ impl Fix {
             Self::Login => "login",
             Self::LoginDevice => "login-device",
             Self::UnlockKeychain => "unlock-keychain",
+            Self::DownloadAz => "download-az",
+            Self::InstallAzBrew => "install-az-brew",
+            Self::InstallAzWinget => "install-az-winget",
+            Self::InstallAzLinux => "install-az-linux",
+            Self::AzPath => "az-path",
         }
     }
 
@@ -44,6 +61,11 @@ impl Fix {
             Self::Login => "az login",
             Self::LoginDevice => "az login --use-device-code",
             Self::UnlockKeychain => "security unlock-keychain",
+            Self::DownloadAz => DOWNLOAD_PAGE,
+            Self::InstallAzBrew => "brew install azure-cli",
+            Self::InstallAzWinget => "winget install -e --id Microsoft.AzureCLI",
+            Self::InstallAzLinux => "curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash",
+            Self::AzPath => "Settings › Plugins › Azure DevOps › az",
         }
     }
 
@@ -58,6 +80,16 @@ impl Fix {
     /// Launches it in a terminal where the project is; when that isn't
     /// possible (permission refused), offers to copy it instead.
     pub fn run(self) {
+        match self {
+            Self::DownloadAz => return crate::util::open(DOWNLOAD_PAGE),
+            // The IDE has its own chooser for where a program is.
+            Self::AzPath => {
+                return host::notify(NotificationLevel::Info, TITLE, i18n::t("az-path-help"));
+            }
+            // A pipe needs a shell, which the plugin has no permission to run.
+            Self::InstallAzLinux => return self.copy(),
+            _ => {}
+        }
         let mut words = self.line().split(' ').map(str::to_owned);
         let program = words.next().unwrap_or_default();
         let args: Vec<String> = words.collect();
@@ -98,7 +130,14 @@ pub fn for_error(error: &AzError) -> Vec<Fix> {
             vec![Fix::UnlockKeychain, Fix::LoginDevice]
         }
         AzError::KeyringLocked(_) => vec![Fix::LoginDevice],
-        AzError::Missing | AzError::Restricted | AzError::Failed(_) => Vec::new(),
+        AzError::Missing => vec![
+            Fix::DownloadAz,
+            Fix::InstallAzBrew,
+            Fix::InstallAzWinget,
+            Fix::InstallAzLinux,
+            Fix::AzPath,
+        ],
+        AzError::Restricted | AzError::Failed(_) => Vec::new(),
     }
 }
 

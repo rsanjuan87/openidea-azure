@@ -53,6 +53,8 @@ pub struct Action {
     pub value: String,
     /// The label of the menu it sits in; empty for a button of its own.
     pub group: &'static str,
+    /// Shown beside the label; empty for none.
+    pub icon: &'static str,
     /// Hard to take back: set apart and coloured.
     pub danger: bool,
 }
@@ -88,7 +90,19 @@ impl Action {
                     }
                     _ => "",
                 };
+                let icon = match id {
+                    "approve" => "ok",
+                    "suggest" => "suggest",
+                    "wait" => "pending",
+                    "reject" => "fail",
+                    "reset" => "undo",
+                    "autocomplete" | "cancel-autocomplete" => "auto",
+                    "complete" => "pr-completed",
+                    "bypass" => "conflict",
+                    _ => "",
+                };
                 Self {
+                    icon,
                     group: if menu.is_empty() { "" } else { i18n::t(menu) },
                     danger: matches!(id, "reject" | "bypass" | "abandon" | "delete" | "cancel"),
                     ..Self::new(id, i18n::t(&format!("do-{id}")))

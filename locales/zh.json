@@ -17,5 +17,20 @@
   "Azure Pull Requests": "Azure 拉取请求",
   "Azure Pipelines": "Azure 流水线",
   "Azure Boards": "Azure 看板",
-  "Azure Code": "Azure 代码"
+  "Azure Code": "Azure 代码",
+  "Azure DevOps: Signed-in Accounts": "Azure DevOps：已登录账户",
+  "Azure DevOps: Download Azure CLI": "Azure DevOps：下载 Azure CLI",
+  "Azure DevOps: Install Azure CLI (Homebrew)": "Azure DevOps：安装 Azure CLI (Homebrew)",
+  "Azure DevOps: Install Azure CLI (winget)": "Azure DevOps：安装 Azure CLI (winget)",
+  "Azure DevOps: Copy Azure CLI Install Command (Linux)": "Azure DevOps：复制 Azure CLI 安装命令 (Linux)",
+  "Azure DevOps: Use a Custom az Path": "Azure DevOps：使用自定义 az 路径",
+  "General": "常规",
+  "Signed-in accounts": "已登录账户",
+  "Check connection": "检查连接",
+  "Download Azure CLI": "下载 Azure CLI",
+  "Open changes when a pull request is selected": "选择拉取请求时打开更改",
+  "Squash when completing": "完成时压缩提交",
+  "Delete the source branch when completing": "完成时删除源分支",
+  "Pull requests listed": "列出的拉取请求数",
+  "Log lines shown": "显示的日志行数"
 }
