@@ -138,6 +138,9 @@ const TEXTS: &[[&str; 4]] = &[
         "El llavero del sistema está bloqueado en la máquina donde está el proyecto y az no puede leer tu sesión (habitual por SSH). En macOS ejecuta allí: security unlock-keychain. O inicia sesión con: az login --use-device-code",
         "项目所在机器的系统钥匙串已锁定，az 无法读取您的登录信息（SSH 下常见）。在 macOS 上请在该机器运行：security unlock-keychain。或使用：az login --use-device-code 登录",
     ],
+    ["run", "Run", "Ejecutar", "运行"],
+    ["copy", "Copy", "Copiar", "复制"],
+    ["copied", "Copied:", "Copiado:", "已复制："],
     ["refresh", "Refresh", "Actualizar", "刷新"],
     ["draft", "Draft", "Borrador", "草稿"],
 ];

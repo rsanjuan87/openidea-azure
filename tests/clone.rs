@@ -102,3 +102,19 @@ fn the_clone_page_can_install_the_extension_and_list_again() {
     assert_eq!(replies[1], json!({"op":"repos","items":[]}));
     assert!(runs(&host, "az").contains(&"extension add --name azure-devops".to_string()));
 }
+
+#[test]
+fn the_clone_page_gets_the_commands_to_copy() {
+    let host = without_project();
+    host.set_setting("organization", "\"acme\"");
+    host.on_process("az", |_, _| Ok(fail("Please run 'az login'")));
+    send(&host, r#"{"op":"list"}"#);
+    let commands = &replies(&host)[0]["commands"];
+    assert_eq!(commands[0]["id"], "login-device");
+    assert_eq!(commands[0]["line"], "az login --use-device-code");
+    send(&host, r#"{"op":"copy","id":"login-device"}"#);
+    assert_eq!(
+        host.clipboard().as_deref(),
+        Some("az login --use-device-code")
+    );
+}

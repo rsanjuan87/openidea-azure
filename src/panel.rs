@@ -1,10 +1,11 @@
 //! The pull request tool window.
 
-use crate::az::{self, AzError, PullRequest};
+use crate::az::{self, PullRequest};
+use crate::fix::{self, Fix};
 use crate::remote::{self, AzureRepo};
 use crate::{config, i18n};
 use openidea_plugin::views::{Body, Button, TreeItem, View, ViewEvent};
-use openidea_plugin::{Invocation, NotificationLevel, host};
+use openidea_plugin::{Invocation, host};
 
 pub const VIEW: &str = "pull-requests";
 
@@ -16,7 +17,7 @@ pub struct Panel {
     pub repo: Option<AzureRepo>,
     /// Why there is no list, as shown to the user.
     problem: Option<String>,
-    missing_extension: bool,
+    fixes: Vec<Fix>,
     /// The project root and repository the state was loaded for.
     loaded: Option<(Option<String>, Option<AzureRepo>)>,
 }
@@ -26,7 +27,7 @@ impl Panel {
         self.loaded = Some(current(ctx));
         self.prs.clear();
         self.repo = None;
-        self.missing_extension = false;
+        self.fixes.clear();
         let project = ctx.project();
         let remotes = match project.as_ref().map(|p| p.vcs_remotes()) {
             Some(Ok(remotes)) => remotes,
@@ -58,7 +59,7 @@ impl Panel {
                 self.problem = None;
             }
             Err(error) => {
-                self.missing_extension = error == AzError::NoExtension;
+                self.fixes = fix::for_error(&error);
                 self.fail(i18n::explain(&error));
             }
         }
@@ -100,8 +101,13 @@ impl Panel {
                     .icon("add")
                     .enabled(self.repo.is_some()),
             );
-        if self.missing_extension {
-            view = view.button(Button::new(az::INSTALL_COMMAND, i18n::t("install")).icon("add"));
+        for fix in &self.fixes {
+            view = view
+                .button(Button::new(fix.id(), &fix.run_label()).icon("run"))
+                .button(Button::new(
+                    &format!("copy:{}", fix.id()),
+                    &fix.copy_label(),
+                ));
         }
         view
     }
@@ -160,9 +166,11 @@ impl Panel {
         let pr = |key: &str| key.strip_prefix("pr:").and_then(|id| id.parse().ok());
         match event {
             ViewEvent::Button(id) if id == "refresh" => self.refresh(ctx),
-            ViewEvent::Button(id) if id == az::INSTALL_COMMAND => {
-                if let Err(error) = az::install_in_terminal() {
-                    host::notify(NotificationLevel::Error, crate::TITLE, &error.to_string());
+            ViewEvent::Button(id) => {
+                if let Some(fix) = id.strip_prefix("copy:").and_then(Fix::from_id) {
+                    fix.copy();
+                } else if let Some(fix) = Fix::from_id(&id) {
+                    fix.run();
                 }
                 return;
             }

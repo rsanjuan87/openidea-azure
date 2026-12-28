@@ -8,7 +8,8 @@ wasm = "dist/plugin.wasm"
 activation = ["on-command:*", "on-view:*"]
 
 [capabilities]
-required = ["process:az", "process:git", "vcs.read", "project.read"]
+required = ["process:az", "process:git", "vcs.read", "project.read", "clipboard"]
+optional = ["process:security"]
 
 [contributes.settings]
 schema = "settings.schema.json"
@@ -102,4 +103,19 @@ category = "Azure Repos"
 [[contributes.commands]]
 id = "install-extension"
 title = "Azure Repos: Install Azure DevOps Extension"
+category = "Azure Repos"
+
+[[contributes.commands]]
+id = "unlock-keychain"
+title = "Azure Repos: Unlock macOS Keychain"
+category = "Azure Repos"
+
+[[contributes.commands]]
+id = "copy-command"
+title = "Azure Repos: Copy Fix Command"
+category = "Azure Repos"
+
+[[contributes.commands]]
+id = "copy-diagnostics"
+title = "Azure Repos: Copy Diagnostic Commands"
 category = "Azure Repos"

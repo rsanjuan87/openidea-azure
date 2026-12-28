@@ -1,6 +1,7 @@
 //! The "Azure Repos" source of the clone dialog.
 
 use crate::az::{self, AzError};
+use crate::fix::{self, Fix};
 use crate::{config, i18n};
 use openidea_plugin::host;
 use serde::{Deserialize, Serialize};
@@ -11,6 +12,8 @@ pub const VIEW: &str = "cloneSources/azure";
 #[derive(Deserialize)]
 struct Request {
     op: String,
+    #[serde(default)]
+    id: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -49,13 +52,25 @@ pub fn handle_message(message: &str) {
         "install" => az::run(&az::INSTALL_ARGS, None)
             .map_err(Failure::from)
             .and_then(|_| list()),
+        "copy" => {
+            if let Some(fix) = request.id.as_deref().and_then(Fix::from_id) {
+                fix.copy();
+            }
+            return;
+        }
         _ => return,
     };
     let reply = match result {
         Ok(items) => json!({ "op": "repos", "items": items }),
-        Err(failure) => {
-            json!({ "op": "error", "text": failure.text, "install": failure.install, "installLabel": i18n::t("install") })
-        }
+        Err(failure) => json!({
+            "op": "error",
+            "text": failure.text,
+            "install": failure.install,
+            "installLabel": i18n::t("install"),
+            "commands": failure.fixes.iter().map(|fix| json!({
+                "id": fix.id(), "line": fix.line(), "label": i18n::t("copy"),
+            })).collect::<Vec<_>>(),
+        }),
     };
     if let Err(error) = host::post_view_message(VIEW, &reply.to_string()) {
         host::notify(
@@ -70,6 +85,8 @@ struct Failure {
     text: String,
     /// The extension is missing, so the page offers to install it.
     install: bool,
+    /// Commands the page shows to copy.
+    fixes: Vec<Fix>,
 }
 
 impl From<AzError> for Failure {
@@ -77,6 +94,7 @@ impl From<AzError> for Failure {
         Self {
             text: i18n::explain(&error),
             install: error == AzError::NoExtension,
+            fixes: fix::for_error(&error),
         }
     }
 }
@@ -87,6 +105,7 @@ fn list() -> Result<Vec<Item>, Failure> {
         return Err(Failure {
             text: i18n::t("no-organization").to_owned(),
             install: false,
+            fixes: Vec::new(),
         });
     };
     let organization = format!("--organization={organization}");

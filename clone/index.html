@@ -20,6 +20,10 @@
   #install { width: auto; align-self: flex-start; background: var(--openidea-accent);
     color: var(--openidea-fg-on-accent); }
   #install[hidden] { display: none; }
+  .command { display: flex; gap: 8px; align-items: center; }
+  .command code { flex: 1; overflow-x: auto; white-space: nowrap; user-select: all;
+    font-family: var(--openidea-font-mono); }
+  .command button { width: auto; border: 1px solid var(--openidea-border); }
   small, p { color: var(--openidea-fg-muted); margin: 0; }
 </style>
 </head>
@@ -27,12 +31,14 @@
 <input type="search" id="search" aria-label="Search repositories" placeholder="Search repositories" autofocus>
 <p id="status" role="status">…</p>
 <button type="button" id="install" hidden></button>
+<div id="commands"></div>
 <ul id="list"></ul>
 <script>
   const search = document.getElementById("search");
   const status = document.getElementById("status");
   const list = document.getElementById("list");
   const install = document.getElementById("install");
+  const commands = document.getElementById("commands");
   const language = navigator.language.slice(0, 2);
   const words = {
     es: ["Buscar repositorios", "Cargando…", "No hay repositorios que coincidan."],
@@ -74,6 +80,18 @@
     const message = JSON.parse(text);
     install.hidden = !message.install;
     install.disabled = false;
+    commands.replaceChildren(...(message.commands || []).map((command) => {
+      const row = document.createElement("div");
+      const line = document.createElement("code");
+      const copy = document.createElement("button");
+      row.className = "command";
+      line.textContent = command.line;
+      copy.type = "button";
+      copy.textContent = command.label;
+      copy.addEventListener("click", () => openidea.postMessage(JSON.stringify({ op: "copy", id: command.id })));
+      row.append(line, copy);
+      return row;
+    }));
     if (message.op === "repos") {
       repos = message.items;
       show();

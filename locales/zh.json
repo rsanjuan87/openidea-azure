@@ -10,5 +10,8 @@
   "Azure Repos: Approve Pull Request": "Azure Repos：批准拉取请求",
   "Azure Repos: Reject Pull Request": "Azure Repos：拒绝拉取请求",
   "Azure Repos: Sign In with Device Code (SSH)": "Azure Repos：使用设备代码登录 (SSH)",
-  "Azure Repos: Install Azure DevOps Extension": "Azure Repos：安装 Azure DevOps 扩展"
+  "Azure Repos: Install Azure DevOps Extension": "Azure Repos：安装 Azure DevOps 扩展",
+  "Azure Repos: Unlock macOS Keychain": "Azure Repos：解锁 macOS 钥匙串",
+  "Azure Repos: Copy Fix Command": "Azure Repos：复制修复命令",
+  "Azure Repos: Copy Diagnostic Commands": "Azure Repos：复制诊断命令"
 }

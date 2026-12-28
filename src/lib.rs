@@ -2,10 +2,12 @@ pub mod actions;
 pub mod az;
 pub mod clone;
 pub mod config;
+pub mod fix;
 pub mod i18n;
 pub mod panel;
 pub mod remote;
 
+use fix::Fix;
 use openidea_plugin::views::{View, ViewEvent, Viewport, Views};
 use openidea_plugin::{Error, Invocation, NotificationLevel, Plugin, host, register_plugin};
 
@@ -25,13 +27,15 @@ impl Plugin for AzureRepos {
     ) -> Result<Option<String>, Error> {
         match id {
             "check-connection" => check_connection(ctx),
-            "login" => host::open_terminal("az login", "az", &["login".to_owned()])?,
-            az::INSTALL_COMMAND => az::install_in_terminal()?,
-            "login-device" => host::open_terminal(
-                "az login",
-                "az",
-                &["login".to_owned(), "--use-device-code".to_owned()],
-            )?,
+            "copy-command" => {
+                if let Some(fix) = arg.and_then(Fix::from_id) {
+                    fix.copy();
+                }
+            }
+            "copy-diagnostics" => {
+                let organization = config::effective(remote::pick(&remotes(ctx))).organization;
+                fix::copy_text(&fix::diagnostics(organization.as_deref()));
+            }
             "create" => {
                 if actions::create(ctx) {
                     self.reload(ctx);
@@ -40,7 +44,10 @@ impl Plugin for AzureRepos {
             "open-in-browser" | "show-changes" | "checkout" | "approve" | "reject" => {
                 self.on_pull_request(id, ctx, arg)?
             }
-            _ => return Err(Error::NotFound(id.into())),
+            _ => match Fix::from_id(id) {
+                Some(fix) => fix.run(),
+                None => return Err(Error::NotFound(id.into())),
+            },
         }
         Ok(None)
     }
@@ -79,6 +86,12 @@ impl AzureRepos {
         self.panel.refresh(ctx);
         host::refresh_view(panel::VIEW);
     }
+}
+
+fn remotes(ctx: &Invocation) -> Vec<(String, String)> {
+    ctx.project()
+        .and_then(|p| p.vcs_remotes().ok())
+        .unwrap_or_default()
 }
 
 fn check_connection(ctx: &Invocation) {

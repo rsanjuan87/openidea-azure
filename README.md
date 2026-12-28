@@ -23,6 +23,10 @@ proyecto local no cuentan: ahí el plugin se ejecuta en tu equipo.
 sesión SSH no suele poder abrir. En el servidor: `security unlock-keychain` (macOS), o usa
 `az login --use-device-code`.
 
+**Comandos a mano.** Los avisos y el panel traen cada comando con botones para ejecutarlo o
+copiarlo. "Azure Repos: Copy Diagnostic Commands" copia los que ayudan a saber por qué falla la sesión.
+Ejecutar `security unlock-keychain` pide un permiso opcional; sin él, se copia.
+
 ## Configuración
 
 En Ajustes › Plugins › Azure Repos: organización (nombre o `https://dev.azure.com/<org>`) y proyecto

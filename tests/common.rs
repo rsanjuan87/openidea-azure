@@ -5,6 +5,8 @@ use openidea_plugin::mock::MockHost;
 pub const CAPS: &[&str] = &[
     "process:az",
     "process:git",
+    "process:security",
+    "clipboard",
     "vcs.read",
     "vcs.write",
     "project.read",
