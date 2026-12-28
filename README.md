@@ -4,8 +4,9 @@ Work with Azure DevOps without leaving the IDE. The plugin drives your own
 [Azure CLI](https://learn.microsoft.com/cli/azure/), so it stores no password
 and no token.
 
-This is a community plugin. It is not made or endorsed by Microsoft; Azure and
-Azure DevOps are trademarks of Microsoft.
+This is an independent community plugin. It is not affiliated with, sponsored or
+endorsed by Microsoft, Azure or Azure DevOps. It is provided "as is", without
+warranty of any kind: see [Disclaimer](#disclaimer).
 
 ## What it does
 
@@ -19,6 +20,9 @@ Azure DevOps are trademarks of Microsoft.
 - Clone from Azure DevOps, `azure-pipelines.yml` completion and MCP tools.
 
 ## Requirements
+
+OpenIDEA 0.1.63 or later (plugin API 1.26), and the Azure CLI with its DevOps
+extension, signed in:
 
 ```sh
 az extension add --name azure-devops
@@ -71,6 +75,27 @@ openidea-plugin link    # load the folder in the IDE; `unlink` removes it
 ```
 
 A `v<version>` tag, matching `plugin.toml`, creates the release.
+
+## Donations
+
+If the plugin is useful to you, you can support its development with
+[GitHub Sponsors](https://github.com/sponsors/rsanjuan87) or
+[a donation through PayPal](https://paypal.me/rsanjuan87). Donations are
+voluntary and do not buy support, features or any warranty.
+
+## Disclaimer
+
+This plugin is not affiliated with, associated with, sponsored or endorsed by
+Microsoft Corporation, Azure, Azure DevOps or any of their subsidiaries or
+products. Microsoft, Azure, Azure DevOps and their logos are trademarks of the
+Microsoft group of companies, used here only to say which service the plugin
+works with. Other names belong to their respective owners.
+
+The software is provided "as is", without warranty of any kind, express or
+implied. You use it at your own risk. The author is not liable for any claim,
+damage or loss, including lost data or unwanted changes to repositories, pull
+requests, pipelines or work items, arising from its use. The full terms are in
+the [licence](LICENSE).
 
 ## Licence
 
