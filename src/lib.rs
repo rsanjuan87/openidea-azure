@@ -113,20 +113,32 @@ fn check_connection(ctx: &Invocation) {
         .and_then(|p| p.vcs_remotes().ok())
         .unwrap_or_default();
     let Some(organization) = config::effective(remote::pick(&remotes)).organization else {
-        host::notify(
-            NotificationLevel::Warning,
-            TITLE,
-            i18n::t("no-organization"),
-        );
-        return;
+        let body = i18n::t("no-organization");
+        return answer(NotificationLevel::Warning, i18n::t("not-connected"), body);
     };
-    let organization = format!("--organization={organization}");
-    match az::json::<serde_json::Value>(
-        &["devops", "project", "list", &organization],
-        project.as_ref(),
-    ) {
-        Ok(_) => host::notify(NotificationLevel::Info, TITLE, i18n::t("connected")),
-        Err(error) => az::report(&error),
+    let argument = format!("--organization={organization}");
+    match az::json::<serde_json::Value>(&["devops", "project", "list", &argument], project.as_ref())
+    {
+        Ok(_) => {
+            let title = format!("✓ {}", i18n::t("connected"));
+            answer(NotificationLevel::Info, &title, &organization);
+        }
+        Err(error) => {
+            answer(
+                NotificationLevel::Error,
+                i18n::t("not-connected"),
+                &i18n::explain(&error),
+            );
+            // Its buttons run or copy what fixes it.
+            az::report(&error);
+        }
+    }
+}
+
+/// A dialog: notifications are not seen from the Settings window.
+fn answer(level: NotificationLevel, title: &str, body: &str) {
+    if host::message(level, title, body).is_err() {
+        host::notify(level, title, body);
     }
 }
 

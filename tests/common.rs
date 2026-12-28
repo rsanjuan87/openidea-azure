@@ -6,6 +6,8 @@ pub const CAPS: &[&str] = &[
     "process:az",
     "process:git",
     "process:security",
+    "process:which",
+    "process:where",
     "clipboard",
     "vcs.read",
     "vcs.write",

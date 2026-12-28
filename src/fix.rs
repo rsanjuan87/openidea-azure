@@ -84,7 +84,11 @@ impl Fix {
             Self::DownloadAz => return crate::util::open(DOWNLOAD_PAGE),
             // The IDE has its own chooser for where a program is.
             Self::AzPath => {
-                return host::notify(NotificationLevel::Info, TITLE, i18n::t("az-path-help"));
+                // The IDE's own chooser is the only one whose choice it runs.
+                if host::open_permissions().is_err() {
+                    host::notify(NotificationLevel::Info, TITLE, i18n::t("az-path-help"));
+                }
+                return;
             }
             // A pipe needs a shell, which the plugin has no permission to run.
             Self::InstallAzLinux => return self.copy(),

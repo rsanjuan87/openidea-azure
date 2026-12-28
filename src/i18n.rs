@@ -523,11 +523,25 @@ const TEXTS: &[[&str; 4]] = &[
     ],
     [
         "az-path-help",
-        "In Settings › Plugins › Azure DevOps, choose the executable of the az permission: the IDE will run that one.",
-        "En Settings › Plugins › Azure DevOps, elige el ejecutable del permiso de az: el IDE usará ese.",
+        "In Settings › Plugins › Azure DevOps, press “Choose executable…” on the az permission: the IDE will run that one.",
+        "En Settings › Plugins › Azure DevOps, pulsa “Choose executable…” en el permiso de az: el IDE usará ese.",
         "在“设置 › 插件 › Azure DevOps”中为 az 权限选择可执行文件，IDE 将运行它。",
     ],
     ["close", "Close", "Cerrar", "关闭"],
+    [
+        "az-path-unknown",
+        "Path unknown: allow the which (or where) permission to see it",
+        "Ruta desconocida: permite which (o where) para verla",
+        "路径未知：请允许 which（或 where）权限",
+    ],
+    ["active-subscription", "Active", "Activa", "当前"],
+    ["choose-az", "Choose az…", "Elegir az…", "选择 az…"],
+    [
+        "not-connected",
+        "✗ Not connected",
+        "✗ Sin conexión",
+        "✗ 未连接",
+    ],
     ["refresh", "Refresh", "Actualizar", "刷新"],
     ["draft", "Draft", "Borrador", "草稿"],
 ];

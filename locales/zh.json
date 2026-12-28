@@ -23,7 +23,6 @@
   "Azure DevOps: Install Azure CLI (Homebrew)": "Azure DevOps：安装 Azure CLI (Homebrew)",
   "Azure DevOps: Install Azure CLI (winget)": "Azure DevOps：安装 Azure CLI (winget)",
   "Azure DevOps: Copy Azure CLI Install Command (Linux)": "Azure DevOps：复制 Azure CLI 安装命令 (Linux)",
-  "Azure DevOps: Use a Custom az Path": "Azure DevOps：使用自定义 az 路径",
   "General": "常规",
   "Signed-in accounts": "已登录账户",
   "Check connection": "检查连接",
@@ -40,5 +39,7 @@
   "Ask each time, or decide it here.": "每次询问，或在此决定。",
   "Ask": "询问",
   "Always": "总是",
-  "Never": "从不"
+  "Never": "从不",
+  "Azure DevOps: Choose the az Executable…": "Azure DevOps：选择 az 可执行文件…",
+  "Choose az executable…": "选择 az 可执行文件…"
 }

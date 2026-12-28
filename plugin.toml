@@ -1,6 +1,6 @@
 id = "rsanjuan87.azure-repos"
 name = "Azure DevOps"
-version = "0.5.1"
+version = "0.6.0"
 icon = "icon.svg"
 description = "Azure DevOps in the IDE: pull requests, pipelines, boards and checkout."
 categories = ["vcs"]
@@ -10,7 +10,7 @@ activation = ["on-command:*", "on-view:*"]
 
 [capabilities]
 required = ["process:az", "process:git", "vcs.read", "project.read", "clipboard"]
-optional = ["process:security", "process:brew", "process:winget"]
+optional = ["process:security", "process:brew", "process:winget", "process:which", "process:where"]
 
 [contributes.settings]
 title = "Azure DevOps"
@@ -23,6 +23,10 @@ schema = "settings.schema.json"
 [[contributes.settings.pages.actions]]
 title = "Signed-in accounts"
 command = "accounts"
+
+[[contributes.settings.pages.actions]]
+title = "Choose az executable…"
+command = "az-path"
 
 [[contributes.settings.pages.actions]]
 title = "Check connection"
@@ -74,7 +78,7 @@ category = "Azure DevOps"
 
 [[contributes.commands]]
 id = "az-path"
-title = "Azure DevOps: Use a Custom az Path"
+title = "Azure DevOps: Choose the az Executable…"
 category = "Azure DevOps"
 
 [[contributes.views]]

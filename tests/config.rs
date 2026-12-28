@@ -45,7 +45,7 @@ fn check_connection_asks_for_the_organization_first() {
         .run_command("check-connection", &host.invocation(), None)
         .unwrap();
     assert!(host.process_runs().is_empty());
-    assert_eq!(host.notifications()[0].body, i18n::t("no-organization"));
+    assert_eq!(host.message_calls()[0].body, i18n::t("no-organization"));
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn check_connection_lists_projects() {
         runs(&host, "az"),
         ["devops project list --organization=https://dev.azure.com/acme --output json"]
     );
-    assert_eq!(host.notifications()[0].level, NotificationLevel::Info);
+    assert_eq!(host.message_calls()[0].level, NotificationLevel::Info);
 }
 
 #[test]

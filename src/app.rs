@@ -121,6 +121,8 @@ pub struct App {
     scope: String,
     /// Who `az` is signed in as, once asked.
     account: Option<String>,
+    /// The accounts dialog, in the one state that opens it.
+    dialog: Option<serde_json::Value>,
     /// The columns when the list is a board.
     board: Option<Vec<String>>,
     fixes: Vec<Fix>,
@@ -185,12 +187,24 @@ impl App {
                     self.selected = Some(message.id.clone());
                     self.load_detail(panel, ctx);
                 }
-                if message.action == "accounts" {
-                    accounts::show(ctx);
-                    // They may have signed in as someone else.
-                    self.account = None;
-                    self.load(panel, ctx);
+                if message.action == "az-path" {
+                    Fix::AzPath.run();
                     return self.post();
+                }
+                if message.action == "add-account" {
+                    accounts::add();
+                    // Asked again on the next load.
+                    self.account = None;
+                    return self.post();
+                }
+                if message.action == "accounts" {
+                    match accounts::overview(ctx) {
+                        Ok(overview) => self.dialog = Some(overview.dialog()),
+                        Err(error) => az::report(&error),
+                    }
+                    self.post();
+                    self.dialog = None;
+                    return;
                 }
                 match self.act(&message, panel, ctx) {
                     After::Stay => {}
@@ -358,6 +372,7 @@ impl App {
         let state = json!({
             "context": context,
             "account": self.account,
+            "dialog": self.dialog,
             "filters": filters(self.tab()).iter().map(|id| json!({
                 "id": id, "label": i18n::t(&format!("filter-{id}")), "active": *id == active,
             })).collect::<Vec<_>>(),
