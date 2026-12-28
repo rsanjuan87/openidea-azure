@@ -42,10 +42,7 @@ fn lists_pull_requests_with_state_icons() {
     let host = azure();
     answering(&host, conflicting());
     let page = send(&mut AzureRepos::default(), &host, json!({"op":"ready"}));
-    assert_eq!(
-        all(&page["tabs"], "id"),
-        ["prs", "pipelines", "boards", "code"]
-    );
+    assert_eq!(page["context"]["tab"], "prs");
     let item = &page["items"][0];
     assert_eq!(
         (item["id"].as_str(), item["icon"].as_str()),

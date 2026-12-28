@@ -15,8 +15,8 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 
 header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 4px 8px;
   padding-right: var(--openidea-corner-inset-width, 8px); }
-nav, #filters, #toolbar { display: flex; gap: 2px; }
-nav button[aria-selected="true"], #filters button[aria-pressed="true"] { background: var(--openidea-bg-selected); }
+#filters, #toolbar { display: flex; gap: 2px; }
+#filters button[aria-pressed="true"] { background: var(--openidea-bg-selected); }
 #filters button { color: var(--openidea-fg-muted); }
 #filters button[aria-pressed="true"] { color: var(--openidea-fg); }
 #search { flex: 1; min-width: 120px; height: var(--openidea-h-field); padding: 0 8px;

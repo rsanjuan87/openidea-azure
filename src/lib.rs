@@ -27,7 +27,7 @@ const TITLE: &str = "Azure DevOps";
 
 #[derive(Default)]
 pub struct AzureRepos {
-    app: app::App,
+    apps: app::Apps,
     panel: panel::Panel,
 }
 
@@ -144,7 +144,7 @@ impl Views for AzureRepos {
         };
         match view {
             clone::VIEW => clone::handle_message(&message),
-            app::VIEW => self.app.handle(&message, &mut self.panel, ctx),
+            _ if self.apps.handle(view, &message, &mut self.panel, ctx) => {}
             _ => return Err(Error::NotFound(view.into())),
         }
         Ok(())

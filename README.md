@@ -34,10 +34,10 @@ por defecto. En un repositorio con remoto de Azure, ambos salen del remoto.
 
 ## Qué hace
 
-Ventana inferior **Azure DevOps** con lista a la izquierda, panel de detalle a la derecha,
+Cuatro paneles inferiores (**Azure Pull Requests**, **Pipelines**, **Boards** y **Code**), cada uno con su icono en la barra lateral, con lista a la izquierda, panel de detalle a la derecha,
 iconos de estado y checkout en cada elemento.
 
-| Pestaña | Lista y filtros | Acciones |
+| Panel | Lista y filtros | Acciones |
 | --- | --- | --- |
 | Pull requests | Activos, míos, para revisar, completados; marcas de conflicto, política y votos | Checkout, ver cambios, votar, autocompletar, completar (también saltando políticas), comentar, responder, resolver, revisores, work items, etiquetas, título, descripción, borrador, abandonar, crear |
 | Pipelines | Ejecuciones y pipelines | Etapas, logs, pruebas, aprobar o rechazar despliegues, lanzar, relanzar, cancelar, checkout del commit ejecutado |

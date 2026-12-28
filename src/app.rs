@@ -1,4 +1,4 @@
-//! The tool window: its state, and what each message of the page does.
+//! The tool windows: the state of each, and what each message of its page does.
 
 use crate::fix::{self, Fix};
 use crate::model::{Detail, Item};
@@ -9,7 +9,7 @@ use openidea_plugin::{Invocation, NotificationLevel, host};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-pub const VIEW: &str = "devops";
+/// The ids of the views, one tool window each.
 const TABS: [&str; 4] = ["prs", "pipelines", "boards", "code"];
 
 #[derive(Deserialize, Default)]
@@ -79,11 +79,40 @@ impl Problem {
     }
 }
 
+/// One state per tool window, in the order of the views.
+pub struct Apps([App; 4]);
+
+impl Default for Apps {
+    fn default() -> Self {
+        Self(std::array::from_fn(|tab| App {
+            tab,
+            ..Default::default()
+        }))
+    }
+}
+
+impl Apps {
+    /// False when the view is none of these.
+    pub fn handle(
+        &mut self,
+        view: &str,
+        message: &str,
+        panel: &mut Panel,
+        ctx: &Invocation,
+    ) -> bool {
+        let Some(at) = TABS.iter().position(|t| *t == view) else {
+            return false;
+        };
+        self.0[at].handle(message, panel, ctx);
+        true
+    }
+}
+
 #[derive(Default)]
 pub struct App {
     tab: usize,
-    /// The chosen filter of each tab; empty is the first.
-    filters: [String; 4],
+    /// The chosen filter; empty is the first.
+    filter: String,
     items: Vec<Item>,
     selected: Option<String>,
     detail: Option<Detail>,
@@ -101,7 +130,7 @@ impl App {
     }
 
     fn filter(&self) -> &str {
-        let chosen = &self.filters[self.tab];
+        let chosen = &self.filter;
         if chosen.is_empty() {
             filters(self.tab())[0]
         } else {
@@ -120,16 +149,8 @@ impl App {
         }
         match message.op.as_str() {
             "ready" | "refresh" => self.load(panel, ctx),
-            "tab" => {
-                let Some(tab) = TABS.iter().position(|t| *t == message.tab) else {
-                    return;
-                };
-                self.tab = tab;
-                self.selected = None;
-                self.load(panel, ctx);
-            }
             "filter" => {
-                self.filters[self.tab] = message.value;
+                self.filter = message.value;
                 self.selected = None;
                 self.load(panel, ctx);
             }
@@ -174,24 +195,18 @@ impl App {
     /// Puts back what the page shows. False when it showed another project or
     /// repository: the list is then loaded anew and the message dropped.
     fn restore(&mut self, context: &Context, panel: &mut Panel, ctx: &Invocation) -> bool {
-        let Some(tab) = TABS.iter().position(|t| *t == context.tab) else {
-            return true;
-        };
-        let scope = scope_key(ctx);
-        let same =
-            self.tab == tab && self.filters[tab] == context.filter && self.scope == context.scope;
-        self.tab = tab;
-        self.filters[tab] = context.filter.clone();
-        if context.scope != scope {
-            self.selected = None;
-            self.load(panel, ctx);
+        if context.tab != self.tab() {
             return false;
         }
-        if !same || self.scope != scope {
+        let scope = scope_key(ctx);
+        let same =
+            self.filter == context.filter && self.scope == context.scope && self.scope == scope;
+        self.filter = context.filter.clone();
+        if !same {
             self.selected = None;
             self.load(panel, ctx);
         }
-        true
+        context.scope == scope
     }
 
     fn fail(&mut self, problem: Problem) {
@@ -315,14 +330,11 @@ impl App {
         };
         let context = Context {
             tab: self.tab().to_owned(),
-            filter: self.filters[self.tab].clone(),
+            filter: self.filter.clone(),
             scope: self.scope.clone(),
         };
         let state = json!({
             "context": context,
-            "tabs": TABS.iter().map(|id| json!({
-                "id": id, "label": i18n::t(&format!("tab-{id}")), "active": *id == self.tab(),
-            })).collect::<Vec<_>>(),
             "filters": filters(self.tab()).iter().map(|id| json!({
                 "id": id, "label": i18n::t(&format!("filter-{id}")), "active": *id == active,
             })).collect::<Vec<_>>(),
@@ -337,7 +349,7 @@ impl App {
             "detail": self.detail,
             "labels": { "search": i18n::t("search"), "refresh": i18n::t("refresh"), "more": i18n::t("menu-more") },
         });
-        if let Err(error) = host::post_view_message(VIEW, &state.to_string()) {
+        if let Err(error) = host::post_view_message(self.tab(), &state.to_string()) {
             host::notify(NotificationLevel::Error, crate::TITLE, &error.to_string());
         }
     }

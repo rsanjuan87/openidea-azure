@@ -51,7 +51,8 @@ use azure_repos::AzureRepos;
 use openidea_plugin::views::{ViewEvent, Views};
 use serde_json::Value;
 
-pub const VIEW: &str = "devops";
+/// The panel a message goes to when it names none.
+pub const VIEW: &str = "prs";
 
 /// A project whose `origin` is the Azure repository acme/Web/api.
 pub fn azure() -> MockHost {
@@ -61,20 +62,25 @@ pub fn azure() -> MockHost {
     host
 }
 
-/// Sends a message of the page and returns the page state the plugin answered.
+/// Sends a message of a panel's page and returns the state the plugin answered.
 pub fn send(plugin: &mut AzureRepos, host: &MockHost, message: Value) -> Value {
+    let view = message["view"]
+        .as_str()
+        .or_else(|| message["context"]["tab"].as_str())
+        .unwrap_or(VIEW)
+        .to_owned();
     plugin
         .handle(
-            VIEW,
+            &view,
             ViewEvent::Message(message.to_string()),
             &host.invocation(),
         )
         .unwrap();
-    let (view, text) = host
+    let (answered, text) = host
         .view_messages()
         .pop()
         .expect("the plugin answered nothing");
-    assert_eq!(view, VIEW);
+    assert_eq!(answered, view);
     serde_json::from_str(&text).unwrap()
 }
 

@@ -13,5 +13,9 @@
   "Azure DevOps: Install Azure DevOps Extension": "Azure DevOps: Instalar la extensión de Azure DevOps",
   "Azure DevOps: Unlock macOS Keychain": "Azure DevOps: Desbloquear el llavero de macOS",
   "Azure DevOps: Copy Fix Command": "Azure DevOps: Copiar comando de solución",
-  "Azure DevOps: Copy Diagnostic Commands": "Azure DevOps: Copiar comandos de diagnóstico"
+  "Azure DevOps: Copy Diagnostic Commands": "Azure DevOps: Copiar comandos de diagnóstico",
+  "Azure Pull Requests": "Azure Pull Requests",
+  "Azure Pipelines": "Azure Pipelines",
+  "Azure Boards": "Azure Boards",
+  "Azure Code": "Azure Código"
 }

@@ -13,5 +13,9 @@
   "Azure DevOps: Install Azure DevOps Extension": "Azure DevOps：安装 Azure DevOps 扩展",
   "Azure DevOps: Unlock macOS Keychain": "Azure DevOps：解锁 macOS 钥匙串",
   "Azure DevOps: Copy Fix Command": "Azure DevOps：复制修复命令",
-  "Azure DevOps: Copy Diagnostic Commands": "Azure DevOps：复制诊断命令"
+  "Azure DevOps: Copy Diagnostic Commands": "Azure DevOps：复制诊断命令",
+  "Azure Pull Requests": "Azure 拉取请求",
+  "Azure Pipelines": "Azure 流水线",
+  "Azure Boards": "Azure 看板",
+  "Azure Code": "Azure 代码"
 }

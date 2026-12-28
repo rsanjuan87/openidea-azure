@@ -52,7 +52,7 @@ fn answering() -> MockHost {
 }
 
 fn open(host: &MockHost, plugin: &mut AzureRepos, tab: &str) -> Value {
-    send(plugin, host, json!({"op":"tab","tab":tab}))
+    send(plugin, host, json!({"op":"ready","view":tab}))
 }
 
 fn titles(value: &Value) -> Vec<String> {
@@ -79,7 +79,11 @@ fn pipeline_runs_show_stages_approvals_and_logs() {
         ),
         (Some("fail"), Some("41"))
     );
-    let page = send(&mut plugin, &host, json!({"op":"select","id":"41"}));
+    let page = send(
+        &mut plugin,
+        &host,
+        json!({"view":"pipelines","op":"select","id":"41"}),
+    );
     let detail = page["detail"].to_string();
     assert!(
         detail.contains("Build") && detail.contains("Linux") && detail.contains(r#""id":"log""#),
@@ -92,7 +96,7 @@ fn pipeline_runs_show_stages_approvals_and_logs() {
     let page = send(
         &mut plugin,
         &host,
-        json!({"op":"do","action":"log","id":"41","value":"5"}),
+        json!({"view":"pipelines","op":"do","action":"log","id":"41","value":"5"}),
     );
     assert!(page["detail"].to_string().contains("error: boom"));
 }
@@ -106,7 +110,7 @@ fn a_run_checks_out_its_commit_after_confirming() {
     send(
         &mut plugin,
         &host,
-        json!({"op":"do","action":"checkout","id":"41"}),
+        json!({"view":"pipelines","op":"do","action":"checkout","id":"41"}),
     );
     assert!(
         runs(&host, "git").contains(&format!("switch --detach {SHA}")),
@@ -124,7 +128,7 @@ fn approving_a_deployment_sends_the_approval_on_stdin() {
     send(
         &mut plugin,
         &host,
-        json!({"op":"do","action":"approve-run","id":"41","value":"ap"}),
+        json!({"view":"pipelines","op":"do","action":"approve-run","id":"41","value":"ap"}),
     );
     let line = az_line(&host, "--resource=approvals");
     assert!(
@@ -138,13 +142,17 @@ fn work_items_form_a_board_and_move_between_columns() {
     let host = answering();
     let mut plugin = AzureRepos::default();
     open(&host, &mut plugin, "boards");
-    let page = send(&mut plugin, &host, json!({"op":"filter","value":"board"}));
+    let page = send(
+        &mut plugin,
+        &host,
+        json!({"view":"boards","op":"filter","value":"board"}),
+    );
     assert_eq!(page["board"], json!(["New", "Active"]));
     assert_eq!(titles(&page["items"])[0], "#12 Fix Login!");
     send(
         &mut plugin,
         &host,
-        json!({"op":"do","action":"move","id":"13","value":"Active"}),
+        json!({"view":"boards","op":"do","action":"move","id":"13","value":"Active"}),
     );
     let line = az_line(&host, "boards work-item update");
     assert!(
@@ -158,7 +166,11 @@ fn a_work_item_shows_its_text_without_html() {
     let host = answering();
     let mut plugin = AzureRepos::default();
     open(&host, &mut plugin, "boards");
-    let page = send(&mut plugin, &host, json!({"op":"select","id":"12"}));
+    let page = send(
+        &mut plugin,
+        &host,
+        json!({"view":"boards","op":"select","id":"12"}),
+    );
     let detail = page["detail"].to_string();
     assert!(
         detail.contains("It fails & stops") && detail.contains("Eva: Seen"),
@@ -175,7 +187,7 @@ fn a_work_item_without_a_branch_offers_to_create_one() {
     send(
         &mut plugin,
         &host,
-        json!({"op":"do","action":"checkout","id":"12"}),
+        json!({"view":"boards","op":"do","action":"checkout","id":"12"}),
     );
     assert!(
         runs(&host, "git").contains(&"switch -c 12-fix-login".to_string()),
@@ -193,18 +205,22 @@ fn code_lists_branches_and_commits_to_check_out() {
     send(
         &mut plugin,
         &host,
-        json!({"op":"do","action":"checkout","id":"feature/y"}),
+        json!({"view":"code","op":"do","action":"checkout","id":"feature/y"}),
     );
     assert!(
         runs(&host, "git").contains(&"switch -c feature/y --track origin/feature/y".to_string())
     );
-    let page = send(&mut plugin, &host, json!({"op":"filter","value":"commits"}));
+    let page = send(
+        &mut plugin,
+        &host,
+        json!({"view":"code","op":"filter","value":"commits"}),
+    );
     assert_eq!(titles(&page["items"]), ["Add thing"]);
     host.answer_next_prompt(Some(&["ok"]));
     send(
         &mut plugin,
         &host,
-        json!({"op":"do","action":"checkout","id":SHA}),
+        json!({"view":"code","op":"do","action":"checkout","id":SHA}),
     );
     assert!(runs(&host, "git").contains(&format!("switch --detach {SHA}")));
 }
@@ -217,7 +233,7 @@ fn a_branch_name_that_is_an_option_is_refused() {
     send(
         &mut plugin,
         &host,
-        json!({"op":"do","action":"checkout","id":"--force"}),
+        json!({"view":"code","op":"do","action":"checkout","id":"--force"}),
     );
     assert!(runs(&host, "git").is_empty());
 }

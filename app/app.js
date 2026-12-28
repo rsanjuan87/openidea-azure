@@ -260,7 +260,7 @@ function drawDetail() {
 // Buttons are redrawn on every state: the focused one is found again by its place.
 function focusKey() {
   const node = document.activeElement;
-  const area = node?.closest("#tabs, #filters, #toolbar, #detail, #problem");
+  const area = node?.closest("#filters, #toolbar, #detail, #problem");
   if (!area || node.dataset.id) return null;
   return [area.id, [...area.querySelectorAll("button")].indexOf(node)];
 }
@@ -268,15 +268,7 @@ function focusKey() {
 function draw() {
   closeMenu();
   const focused = focusKey();
-  const { tabs = [], filters = [], toolbar = [], commands = [], labels } = state;
-  $("tabs").replaceChildren(
-    ...tabs.map((tab) => {
-      const node = button(tab.label, () => send({ op: "tab", tab: tab.id }));
-      node.setAttribute("role", "tab");
-      node.setAttribute("aria-selected", tab.active);
-      return node;
-    }),
-  );
+  const { filters = [], toolbar = [], commands = [], labels } = state;
   $("filters").replaceChildren(
     ...filters.map((filter) => {
       const node = button(filter.label, () => send({ op: "filter", value: filter.id }));

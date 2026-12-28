@@ -61,7 +61,7 @@ fn az_runs(host: &MockHost, start: &str) -> Vec<String> {
 fn an_action_acts_on_what_the_page_shows_not_on_what_the_plugin_remembers() {
     let host = answering(pr());
     let mut plugin = AzureRepos::default();
-    let boards = send(&mut plugin, &host, json!({"op":"tab","tab":"boards"}));
+    let boards = send(&mut plugin, &host, json!({"op":"ready","view":"boards"}));
     let mut fresh = AzureRepos::default();
     host.answer_next_prompt(Some(&["New title"]));
     act(&mut fresh, &host, &boards, "edit-title", "7");
@@ -84,7 +84,7 @@ fn an_action_from_another_repository_does_nothing() {
 fn an_action_on_an_item_no_longer_listed_does_nothing() {
     let host = answering(pr());
     let mut plugin = AzureRepos::default();
-    let page = send(&mut plugin, &host, json!({"op":"tab","tab":"boards"}));
+    let page = send(&mut plugin, &host, json!({"op":"ready","view":"boards"}));
     host.answer_next_prompt(Some(&["ok"]));
     act(&mut plugin, &host, &page, "delete", "99");
     assert!(az_runs(&host, "work-item delete").is_empty());
@@ -114,7 +114,7 @@ fn editing_a_description_starts_from_the_whole_text() {
 fn preview_apis_are_asked_as_preview() {
     let host = answering(pr());
     let mut plugin = AzureRepos::default();
-    let page = send(&mut plugin, &host, json!({"op":"tab","tab":"boards"}));
+    let page = send(&mut plugin, &host, json!({"op":"ready","view":"boards"}));
     send(
         &mut plugin,
         &host,
@@ -190,7 +190,7 @@ fn several_work_items_are_separate_values() {
 fn a_validation_run_fetches_its_merge_commit() {
     let host = answering(pr());
     let mut plugin = AzureRepos::default();
-    let page = send(&mut plugin, &host, json!({"op":"tab","tab":"pipelines"}));
+    let page = send(&mut plugin, &host, json!({"op":"ready","view":"pipelines"}));
     host.answer_next_prompt(Some(&["ok"]));
     act(&mut plugin, &host, &page, "checkout", "41");
     assert!(
