@@ -1,6 +1,7 @@
 //! The commands that solve an `az` failure: each can be launched or copied.
 
 use crate::az::AzError;
+use crate::config::normalize_organization;
 use crate::{TITLE, i18n};
 use openidea_plugin::{NotificationAction, NotificationLevel, host};
 
@@ -140,7 +141,10 @@ pub fn notification_actions(error: &AzError) -> Vec<NotificationAction> {
 
 /// The commands that show why signing in fails, ready to paste.
 pub fn diagnostics(organization: Option<&str>) -> String {
-    let organization = organization.unwrap_or("https://dev.azure.com/<org>");
+    // Checked again here: this text is pasted into a shell.
+    let organization = organization
+        .filter(|o| normalize_organization(o).as_deref() == Some(*o))
+        .unwrap_or("https://dev.azure.com/<org>");
     format!(
         "uname\naz account show --query user.name -o tsv\naz devops project list --organization {organization} -o table"
     )

@@ -1,4 +1,7 @@
-//! Git remote URL to Azure DevOps repository.
+//! Git remote URL to Azure DevOps repository. The URL is not trusted: whoever
+//! sets the remote chooses it.
+
+use crate::config::valid_organization;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AzureRepo {
@@ -53,7 +56,8 @@ pub fn parse(url: &str) -> Option<AzureRepo> {
 fn build(organization: &str, project: &str, repository: &str) -> Option<AzureRepo> {
     let (organization, project, repository) =
         (decode(organization), decode(project), decode(repository));
-    if organization.is_empty() || project.is_empty() || repository.is_empty() {
+    let plain = |name: &str| !name.is_empty() && !name.chars().any(char::is_control);
+    if !valid_organization(&organization) || !plain(&project) || !plain(&repository) {
         return None;
     }
     Some(AzureRepo {

@@ -41,11 +41,16 @@ pub fn normalize_organization(text: &str) -> Option<String> {
         },
         Some(_) => return None,
     };
-    let valid = !name.is_empty()
+    valid_organization(name).then(|| format!("https://dev.azure.com/{name}"))
+}
+
+/// Whether `name` can be an organization's. It goes into command lines the
+/// person pastes in a terminal, so nothing a shell reads passes.
+pub fn valid_organization(name: &str) -> bool {
+    !name.is_empty()
         && name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    valid.then(|| format!("https://dev.azure.com/{name}"))
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 /// The repository's remote when there is one, else the settings.

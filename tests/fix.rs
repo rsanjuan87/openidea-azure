@@ -126,3 +126,50 @@ fn diagnostic_commands_are_copied_with_the_organization() {
          az devops project list --organization https://dev.azure.com/acme -o table"
     );
 }
+
+#[test]
+fn a_remote_cannot_add_lines_to_the_diagnostic_commands() {
+    for url in [
+        "https://dev.azure.com/acme%0AREVIEW_MARKER%0A/p/_git/r",
+        "https://dev.azure.com/acme%3BREVIEW_MARKER/p/_git/r",
+        "https://dev.azure.com/$(REVIEW_MARKER)/p/_git/r",
+        "https://acme%0AREVIEW_MARKER.visualstudio.com/p/_git/r",
+        "git@ssh.dev.azure.com:v3/acme%0AREVIEW_MARKER/p/r",
+    ] {
+        let host = host();
+        host.set_project_root(Some("/work/api"));
+        host.set_vcs_remotes(&[("origin", url)]);
+        command(&host, "copy-diagnostics", None);
+        assert_eq!(
+            host.clipboard().unwrap(),
+            "uname\naz account show --query user.name -o tsv\n\
+             az devops project list --organization https://dev.azure.com/<org> -o table",
+            "{url}"
+        );
+    }
+}
+
+#[test]
+fn the_diagnostic_commands_take_only_a_valid_organization() {
+    for organization in [
+        "https://dev.azure.com/acme\nREVIEW_MARKER",
+        "https://dev.azure.com/acme; REVIEW_MARKER",
+        "REVIEW_MARKER",
+    ] {
+        let copied = azure_repos::fix::diagnostics(Some(organization));
+        assert!(!copied.contains("REVIEW_MARKER"), "{copied}");
+    }
+}
+
+#[test]
+fn a_remote_with_control_characters_or_a_false_organization_is_not_azure() {
+    use azure_repos::remote::parse;
+    for url in [
+        "https://dev.azure.com/acme%0Ax/Web/_git/api",
+        "https://dev.azure.com/my%20org/Web/_git/api",
+        "https://dev.azure.com/acme/Web%0Ax/_git/api",
+        "https://dev.azure.com/acme/Web/_git/api%0Dx",
+    ] {
+        assert_eq!(parse(url), None, "{url:?}");
+    }
+}
