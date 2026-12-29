@@ -43,5 +43,6 @@
   "Disclaimer and donations…": "Aviso legal y donaciones…",
   "Azure DevOps: Disclaimer and Donations": "Azure DevOps: Aviso legal y donaciones",
   "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "Azure DevOps no oficial en el IDE: pull requests, pipelines, boards y checkout. Se ofrece tal cual (as is).",
-  "Azure DevOps Accounts": "Cuentas de Azure DevOps"
+  "Azure DevOps Accounts": "Cuentas de Azure DevOps",
+  "New Pull Request": "Nuevo pull request"
 }

@@ -10,6 +10,7 @@ pub mod config;
 pub mod fix;
 pub mod i18n;
 pub mod model;
+pub mod new_pr;
 pub mod panel;
 pub mod pipelines;
 pub mod prs;
@@ -32,6 +33,7 @@ pub struct AzureRepos {
     apps: app::Apps,
     setup: setup::Setup,
     panel: panel::Panel,
+    new_pr: new_pr::NewPr,
 }
 
 impl Plugin for AzureRepos {
@@ -55,11 +57,7 @@ impl Plugin for AzureRepos {
                 let organization = config::effective(remote::pick(&remotes(ctx))).organization;
                 fix::copy_text(&fix::diagnostics(organization.as_deref()));
             }
-            "create" => {
-                if actions::create(ctx) {
-                    self.reload(ctx);
-                }
-            }
+            "create" => self.new_pr.open(ctx),
             "open-in-browser" | "show-changes" | "checkout" | "approve" | "reject" => {
                 self.on_pull_request(id, ctx, arg)?
             }
@@ -125,6 +123,12 @@ impl Views for AzureRepos {
             return Ok(());
         };
         match view {
+            new_pr::VIEW => {
+                if self.new_pr.handle(&message, ctx) {
+                    self.reload(ctx);
+                    self.apps.relist(&mut self.panel, ctx);
+                }
+            }
             clone::VIEW => clone::handle_message(&message),
             setup::VIEW | setup::ACCOUNTS_VIEW | setup::ABOUT_VIEW => {
                 self.setup.handle(view, &message, ctx)

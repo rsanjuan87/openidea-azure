@@ -13,10 +13,8 @@
   "Target branch": "Gałąź docelowa",
   "Title": "Tytuł",
   "Description": "Opis",
-  "Create as draft?": "Utworzyć jako szkic?",
   "Yes": "Tak",
   "No": "Nie",
-  "Create this pull request?": "Utworzyć ten pull request?",
   "Approve this pull request?": "Zatwierdzić ten pull request?",
   "Reject this pull request?": "Odrzucić ten pull request?",
   "Pull request created.": "Utworzono pull request.",
@@ -211,5 +209,15 @@
   "Disclaimer and donations…": "Zastrzeżenie i darowizny…",
   "Azure DevOps: Disclaimer and Donations": "Azure DevOps: Zastrzeżenie i darowizny",
   "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "Nieoficjalne Azure DevOps w IDE: pull requesty, potoki, tablice i przełączanie gałęzi. Udostępniane w stanie „tak jak jest”.",
-  "Azure DevOps Accounts": "Konta Azure DevOps"
+  "Azure DevOps Accounts": "Konta Azure DevOps",
+  "New Pull Request": "Nowy pull request",
+  "From branch": "Z gałęzi",
+  "Local": "Lokalne",
+  "Remote": "Zdalne",
+  "Create": "Utwórz",
+  "The source branch adds no commits to the target.": "Gałąź źródłowa nie dodaje commitów do docelowej.",
+  "Choose both branches and write a title.": "Wybierz obie gałęzie i wpisz tytuł.",
+  "Source and target are the same branch.": "Źródło i cel to ta sama gałąź.",
+  "Push this branch first?": "Najpierw wypchnąć tę gałąź?",
+  "That branch is in another repository than the project's.": "Ta gałąź należy do innego repozytorium niż projekt."
 }

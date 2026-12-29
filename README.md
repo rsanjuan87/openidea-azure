@@ -12,7 +12,7 @@ warranty of any kind: see [Disclaimer](#disclaimer).
 
 - **Pull requests**: list with state, conflicts and votes; detail with checks,
   reviewers, comment threads and work items; changes, checkout, vote, comment,
-  create, complete and auto-complete.
+  create (from the panel or a branch's menu), complete and auto-complete.
 - **Pipelines**: runs and definitions, logs, stages, tests and artifacts, run,
   rerun, cancel and approvals.
 - **Boards**: work items as a board or a list, move, assign, comment and branch.
@@ -50,7 +50,7 @@ From **Settings › Plugins › Available**, or download the signed
 | Permission | Why |
 | --- | --- |
 | `process:az` (required) | Every read and action goes through your Azure CLI. |
-| `process:git` (required) | Fetch, checkout and compare the branches of a pull request, and clone. |
+| `process:git` (required) | Fetch, checkout and compare the branches of a pull request, push the source of a new one after asking, and clone. |
 | `vcs.read` (required) | Find the organization, project and repository in the remotes. |
 | `project.read` (required) | Run commands where the project is, including SSH. |
 | `clipboard` (required) | Copy links, branch names and the commands that fix a problem. |

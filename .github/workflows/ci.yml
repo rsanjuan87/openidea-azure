@@ -48,6 +48,7 @@ jobs:
           cargo test --locked
           node --check app/app.js
           node --check app/setup.js
+          node --check app/new_pr.js
       - name: Package
         working-directory: openidea-azure
         run: |

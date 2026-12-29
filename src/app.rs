@@ -106,6 +106,15 @@ impl Apps {
         self.0[at].handle(message, panel, ctx);
         true
     }
+
+    /// Draws the pull requests anew, when their window has shown them.
+    pub fn relist(&mut self, panel: &mut Panel, ctx: &Invocation) {
+        let prs = &mut self.0[0];
+        if !prs.scope.is_empty() {
+            prs.load(panel, ctx);
+            prs.post();
+        }
+    }
 }
 
 #[derive(Default)]

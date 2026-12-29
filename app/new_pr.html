@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="new_pr.css">
+</head>
+<body>
+<div id="form" hidden>
+  <div class="row-field">
+    <span class="name" id="source-label"></span>
+    <button type="button" class="branch" id="source" aria-haspopup="listbox" aria-expanded="false"></button>
+  </div>
+  <div class="row-field">
+    <span class="name" id="target-label"></span>
+    <button type="button" class="branch" id="target" aria-haspopup="listbox" aria-expanded="false"></button>
+  </div>
+  <div class="head">
+    <label for="title" id="title-label"></label>
+    <button type="button" id="fill-title"></button>
+  </div>
+  <input type="text" id="title" autocomplete="off">
+  <div class="head">
+    <label for="description" id="description-label"></label>
+    <button type="button" id="fill-description"></button>
+  </div>
+  <textarea id="description" maxlength="4000"></textarea>
+  <div id="error" role="alert"></div>
+  <div class="foot">
+    <label class="check"><input type="checkbox" id="draft"><span id="draft-label"></span></label>
+    <button type="button" id="cancel"></button>
+    <button type="button" id="create" class="primary"></button>
+  </div>
+</div>
+<div id="busy" hidden></div>
+<script src="new_pr.js"></script>
+</body>
+</html>

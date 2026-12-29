@@ -13,10 +13,8 @@
   "Target branch": "Ramo di destinazione",
   "Title": "Titolo",
   "Description": "Descrizione",
-  "Create as draft?": "Creare come bozza?",
   "Yes": "Sì",
   "No": "No",
-  "Create this pull request?": "Creare questa pull request?",
   "Approve this pull request?": "Approvare questa pull request?",
   "Reject this pull request?": "Rifiutare questa pull request?",
   "Pull request created.": "Pull request creata.",
@@ -211,5 +209,15 @@
   "Disclaimer and donations…": "Note legali e donazioni…",
   "Azure DevOps: Disclaimer and Donations": "Azure DevOps: Note legali e donazioni",
   "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "Azure DevOps non ufficiale nell'IDE: pull request, pipeline, bacheche e checkout. Fornito così com'è.",
-  "Azure DevOps Accounts": "Account Azure DevOps"
+  "Azure DevOps Accounts": "Account Azure DevOps",
+  "New Pull Request": "Nuova pull request",
+  "From branch": "Dal ramo",
+  "Local": "Locali",
+  "Remote": "Remoti",
+  "Create": "Crea",
+  "The source branch adds no commits to the target.": "Il ramo di origine non aggiunge commit a quello di destinazione.",
+  "Choose both branches and write a title.": "Scegli i due rami e scrivi un titolo.",
+  "Source and target are the same branch.": "Origine e destinazione sono lo stesso ramo.",
+  "Push this branch first?": "Eseguire prima il push di questo ramo?",
+  "That branch is in another repository than the project's.": "Quel ramo è di un repository diverso da quello del progetto."
 }

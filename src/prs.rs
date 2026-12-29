@@ -6,7 +6,7 @@ use crate::model::{Action, Detail, Item, Mark, Reply, Row};
 use crate::panel::Panel;
 use crate::scope::Scope;
 use crate::util::{array, ask, confirm, link};
-use crate::{TITLE, actions, config, i18n};
+use crate::{TITLE, actions, config, i18n, new_pr};
 use openidea_plugin::{Invocation, NotificationLevel, PickItem, host};
 use serde_json::{Value, json};
 
@@ -425,11 +425,8 @@ pub fn act(
     ctx: &Invocation,
 ) -> Result<After, AzError> {
     if request.action == "create" {
-        return Ok(if actions::create(ctx) {
-            After::List
-        } else {
-            After::Stay
-        });
+        new_pr::reveal_for(ctx);
+        return Ok(After::Stay);
     }
     panel.ensure(ctx);
     let Some(pr) = panel.find(Some(request.id)).cloned() else {

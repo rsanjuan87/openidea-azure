@@ -13,10 +13,8 @@
   "Target branch": "目標分支",
   "Title": "標題",
   "Description": "描述",
-  "Create as draft?": "要建立為草稿嗎？",
   "Yes": "是",
   "No": "否",
-  "Create this pull request?": "要建立此提取要求嗎？",
   "Approve this pull request?": "要核准此提取要求嗎？",
   "Reject this pull request?": "要拒絕此提取要求嗎？",
   "Pull request created.": "已建立提取要求。",
@@ -211,5 +209,15 @@
   "Disclaimer and donations…": "免責聲明與贊助…",
   "Azure DevOps: Disclaimer and Donations": "Azure DevOps：免責聲明與贊助",
   "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "IDE 中的非官方 Azure DevOps：提取要求、管線、看板和簽出。依現狀提供。",
-  "Azure DevOps Accounts": "Azure DevOps 帳戶"
+  "Azure DevOps Accounts": "Azure DevOps 帳戶",
+  "New Pull Request": "新增提取要求",
+  "From branch": "從分支填入",
+  "Local": "本機",
+  "Remote": "遠端",
+  "Create": "建立",
+  "The source branch adds no commits to the target.": "來源分支相對目標分支沒有新提交。",
+  "Choose both branches and write a title.": "請選擇兩個分支並填寫標題。",
+  "Source and target are the same branch.": "來源分支與目標分支相同。",
+  "Push this branch first?": "先推送此分支？",
+  "That branch is in another repository than the project's.": "該分支屬於專案以外的另一個儲存庫。"
 }

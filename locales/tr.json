@@ -13,10 +13,8 @@
   "Target branch": "Hedef dal",
   "Title": "Başlık",
   "Description": "Açıklama",
-  "Create as draft?": "Taslak olarak oluşturulsun mu?",
   "Yes": "Evet",
   "No": "Hayır",
-  "Create this pull request?": "Bu çekme isteği oluşturulsun mu?",
   "Approve this pull request?": "Bu çekme isteği onaylansın mı?",
   "Reject this pull request?": "Bu çekme isteği reddedilsin mi?",
   "Pull request created.": "Çekme isteği oluşturuldu.",
@@ -211,5 +209,15 @@
   "Disclaimer and donations…": "Yasal uyarı ve bağışlar…",
   "Azure DevOps: Disclaimer and Donations": "Azure DevOps: Yasal uyarı ve bağışlar",
   "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "IDE'de resmi olmayan Azure DevOps: çekme istekleri, işlem hatları, panolar ve dal geçişi. Olduğu gibi sunulur.",
-  "Azure DevOps Accounts": "Azure DevOps Hesapları"
+  "Azure DevOps Accounts": "Azure DevOps Hesapları",
+  "New Pull Request": "Yeni pull request",
+  "From branch": "Daldan al",
+  "Local": "Yerel",
+  "Remote": "Uzak",
+  "Create": "Oluştur",
+  "The source branch adds no commits to the target.": "Kaynak dal hedefe yeni commit eklemiyor.",
+  "Choose both branches and write a title.": "İki dalı da seçin ve bir başlık yazın.",
+  "Source and target are the same branch.": "Kaynak ve hedef aynı dal.",
+  "Push this branch first?": "Önce bu dal gönderilsin mi?",
+  "That branch is in another repository than the project's.": "Bu dal projeninkinden farklı bir depoda."
 }

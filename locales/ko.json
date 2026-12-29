@@ -13,10 +13,8 @@
   "Target branch": "대상 브랜치",
   "Title": "제목",
   "Description": "설명",
-  "Create as draft?": "초안으로 만들까요?",
   "Yes": "예",
   "No": "아니요",
-  "Create this pull request?": "이 풀 리퀘스트를 만들까요?",
   "Approve this pull request?": "이 풀 리퀘스트를 승인할까요?",
   "Reject this pull request?": "이 풀 리퀘스트를 거부할까요?",
   "Pull request created.": "풀 리퀘스트를 만들었습니다.",
@@ -211,5 +209,15 @@
   "Disclaimer and donations…": "면책 조항 및 후원…",
   "Azure DevOps: Disclaimer and Donations": "Azure DevOps: 면책 조항 및 후원",
   "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "IDE의 비공식 Azure DevOps: 풀 리퀘스트, 파이프라인, 보드, 체크아웃. 있는 그대로 제공됩니다.",
-  "Azure DevOps Accounts": "Azure DevOps 계정"
+  "Azure DevOps Accounts": "Azure DevOps 계정",
+  "New Pull Request": "새 풀 리퀘스트",
+  "From branch": "브랜치에서 가져오기",
+  "Local": "로컬",
+  "Remote": "원격",
+  "Create": "만들기",
+  "The source branch adds no commits to the target.": "원본 브랜치에 대상 브랜치에 없는 커밋이 없습니다.",
+  "Choose both branches and write a title.": "두 브랜치를 선택하고 제목을 입력하세요.",
+  "Source and target are the same branch.": "원본과 대상이 같은 브랜치입니다.",
+  "Push this branch first?": "이 브랜치를 먼저 푸시할까요?",
+  "That branch is in another repository than the project's.": "해당 브랜치는 프로젝트의 저장소가 아닌 다른 저장소에 있습니다."
 }

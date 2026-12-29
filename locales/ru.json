@@ -13,10 +13,8 @@
   "Target branch": "Целевая ветка",
   "Title": "Заголовок",
   "Description": "Описание",
-  "Create as draft?": "Создать как черновик?",
   "Yes": "Да",
   "No": "Нет",
-  "Create this pull request?": "Создать этот запрос на вытягивание?",
   "Approve this pull request?": "Одобрить этот запрос на вытягивание?",
   "Reject this pull request?": "Отклонить этот запрос на вытягивание?",
   "Pull request created.": "Запрос на вытягивание создан.",
@@ -211,5 +209,15 @@
   "Disclaimer and donations…": "Отказ от ответственности и пожертвования…",
   "Azure DevOps: Disclaimer and Donations": "Azure DevOps: Отказ от ответственности и пожертвования",
   "Unofficial Azure DevOps in the IDE: pull requests, pipelines, boards and checkout. Provided as is.": "Неофициальный Azure DevOps в IDE: запросы на вытягивание, конвейеры, доски и переключение веток. Предоставляется «как есть».",
-  "Azure DevOps Accounts": "Учётные записи Azure DevOps"
+  "Azure DevOps Accounts": "Учётные записи Azure DevOps",
+  "New Pull Request": "Новый pull request",
+  "From branch": "Из ветки",
+  "Local": "Локальные",
+  "Remote": "Удалённые",
+  "Create": "Создать",
+  "The source branch adds no commits to the target.": "В исходной ветке нет новых коммитов относительно целевой.",
+  "Choose both branches and write a title.": "Выберите обе ветки и введите название.",
+  "Source and target are the same branch.": "Исходная и целевая ветки совпадают.",
+  "Push this branch first?": "Сначала отправить эту ветку?",
+  "That branch is in another repository than the project's.": "Эта ветка из другого репозитория, не из репозитория проекта."
 }
