@@ -66,6 +66,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
+    # Holds PUBLISHER_KEY, and only `v*` tags may enter it.
+    environment: release
     permissions:
       contents: write
     steps:
@@ -76,9 +78,29 @@ jobs:
         with:
           name: azure-repos
           path: dist
+      # The key signs what the build job packed; the tool that sees it is pinned.
+      - name: Sign
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHER_KEY: ${{ secrets.PUBLISHER_KEY }}
+        run: |
+          test -n "$PUBLISHER_KEY"
+          cd "$RUNNER_TEMP"
+          gh release download "$OPENIDEA_VERSION" --repo l0ng-ai/openidea --pattern openidea-plugin-linux-x86_64.gz
+          echo "f233800d86c15d880c111f4fc8b439993efdc8de7a8636891afcc91313b11f7f  openidea-plugin-linux-x86_64.gz" | sha256sum -c
+          gunzip openidea-plugin-linux-x86_64.gz
+          chmod +x openidea-plugin-linux-x86_64
+          unzip -q "$GITHUB_WORKSPACE/dist/azure-repos-unsigned.oiplugin" -d package
+          (umask 077 && printf '%s' "$PUBLISHER_KEY" > publisher.key)
+          trap 'rm -f "$RUNNER_TEMP/publisher.key"' EXIT
+          signed="rsanjuan87.azure-repos-${GITHUB_REF_NAME#v}.oiplugin"
+          ./openidea-plugin-linux-x86_64 pack package --key publisher.key --publisher rsanjuan87 --out "$GITHUB_WORKSPACE/dist/$signed"
+          ./openidea-plugin-linux-x86_64 check "$GITHUB_WORKSPACE/dist/$signed"
+          cd "$GITHUB_WORKSPACE/dist"
+          sha256sum "$signed" > "$signed.sha256"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Azure DevOps $GITHUB_REF_NAME" --generate-notes \
-            --notes "The signed package is rsanjuan87.azure-repos-<version>.oiplugin, added by the publisher; the -unsigned one is the CI build."
+            --notes "The signed package is rsanjuan87.azure-repos-<version>.oiplugin; the -unsigned one is the same build without the signature."

@@ -81,7 +81,8 @@ openidea-plugin build   # dist/plugin.wasm, then checked
 openidea-plugin link    # load the folder in the IDE; `unlink` removes it
 ```
 
-A `v<version>` tag, matching `plugin.toml`, creates the release.
+A `v<version>` tag, matching `plugin.toml`, creates the release and signs its
+package with the `PUBLISHER_KEY` secret of the `release` environment.
 
 ## Donations
 
