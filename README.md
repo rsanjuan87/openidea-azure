@@ -1,4 +1,4 @@
-# Azure DevOps for OpenIDEA
+# <img src="icon.svg" alt="" width="32" height="32"> Azure DevOps for OpenIDEA
 
 Work with Azure DevOps without leaving the IDE. The plugin drives your own
 [Azure CLI](https://learn.microsoft.com/cli/azure/), so it stores no password
