@@ -19,6 +19,22 @@ warranty of any kind: see [Disclaimer](#disclaimer).
 - **Code**: branches, commits, tags and checkout of any of them.
 - Clone from Azure DevOps, `azure-pipelines.yml` completion and MCP tools.
 
+## Screenshots
+
+All of them show sample data.
+
+### Pull requests
+
+![Pull request list with the detail of the selected one](screenshots/pull-requests.png)
+
+### Boards
+
+![Boards panel with work items in columns](screenshots/boards.png)
+
+### Pipelines
+
+![Pipelines panel with recent runs](screenshots/pipelines.png)
+
 ## Languages
 
 The plugin follows the IDE's language: English, Spanish, French, Portuguese,
